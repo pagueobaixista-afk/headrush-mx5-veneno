@@ -53,6 +53,30 @@ O motor do NAM vem do [nam-a2-engine](https://github.com/tone-3000/nam-a2-engine
 | Telas | capas de fábrica | **capas e telas próprias em todos os pedais** |
 | Idioma | inglês | EN, **PT**, ES e FR |
 
+## Por que o VENENO é bom
+
+Tudo aqui foi medido na própria MX5 ou tirado do código do motor.
+
+### NAM: o mesmo som do oficial, gastando menos processador
+![NAM: diferença para o oficial e tempo por bloco](docs/v12/porque/nam_pt.png)
+
+O mod foi comparado com o NAM oficial usando o mesmo modelo. A diferença fica 123 a 126 dB abaixo do pico: é só arredondamento, o som é o mesmo. E o processamento cai 28% no LITE e 37% no FULL, por isso cabem até 4 NAMs no mesmo rig.
+
+### Troca de modelo no meio da música
+![Troca de modelo NAM: antes e agora](docs/v12/porque/troca_pt.png)
+
+Os modelos já ficam prontos na memória. Ao girar o botão, o volume baixa e volta em cerca de 25 ms, sem silêncio e sem estalo.
+
+### IR inteiro, e não só o começo
+![IR longo: o que a fábrica toca e o que o VENENO toca](docs/v12/porque/ir_pt.png)
+
+A MX5 de fábrica toca apenas os primeiros 43 ms do arquivo. O VENENO toca o IR inteiro (até 12 s), aceita arquivos de 44,1 kHz e acerta o volume sozinho. Sala e reverb do IR finalmente aparecem.
+
+### Gate do NAM sem matar a nota
+![Gate do NAM: sustain mantido e chiado](docs/v12/porque/gate_pt.png)
+
+No padrão de −60 dB a nota mantém 95% do sustain e o chiado, com o baixo parado, cai de −59 para −95 dBFS.
+
 ## Todos os pedais do mod
 <img src="docs/v12/pedais.png" alt="Capas de todos os pedais do mod" width="900">
 
@@ -106,6 +130,18 @@ Boo Booster, Starcz Comp, Starcz ParaEQ, Starcz CalQ, Starcz Bass EQ, TS Starcz,
 - **DARK 7000:** o B Dist 7000 vX com motor novo e EQ corrigido.
 - **AO900** no amp "EPB II Clean": um amp de baixo baseado no Alpha Omega 900, com tela e presets próprios.
 - **Starcz Vintage** no bloco Detune: pré de baixo no estilo Vintage Ultra, com tela própria.
+
+## Histórico de versões
+
+| Versão | Data | O que chegou |
+|---|---|---|
+| **v12** | 21/12/2026 | Motor do BD DI V3 novo, Drop com 1 semitom por clique e 15 presets, 8 pedais Starcz novos |
+| **v11** | 13/12/2026 | NAM LITE (4 NAMs por rig), LOW CUT, Tynder, afinador BASS, controles de palco e telas novas |
+| **v10** | 06/12/2026 | NAM A2 PRO, Drop e Synth Starcz, BD DI V3, B Dist 7000 vX, Bass Big Muffin, IR STARCZ e página 4 do Global Settings |
+| **v9.1** | 20/11/2026 | Troca de modelo sem silêncio, primeiro Drop Starcz, IR longo, FULL e gate de −40 dB por padrão |
+| **v8** | 20/11/2026 | NAM A2 Pro em núcleo próprio do processador, presets neutros pelo nome, instalador em PT, EN e ES |
+| **v7** | 19/11/2026 | Menu e nome NAM A2, tela de modelo com LITE/FULL, escolha entre arte Starcz e de fábrica |
+| **v6** | 15/11/2026 | Primeira versão pública: NAM A2 Lite/Full, sincronização automática de modelos e instalador |
 
 ## Agradecimentos
 Obrigado a **@tianseebas** pelos feedbacks nas issues e por testar a versão de **Pedalboard**. Se tudo der certo, ela estará disponível em breve.
