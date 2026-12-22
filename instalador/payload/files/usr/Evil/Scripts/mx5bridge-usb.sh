@@ -1,4 +1,5 @@
 #!/bin/sh
+# MX5 VENENO - unofficial community mod by @JOHNSTARCZ (Starcz), 2026. Credito obrigatorio: github.com/pagueobaixista-afk/headrush-mx5-veneno
 # MX5 Bridge 0.7 (inoffiziell) - USB-MIDI ohne USB-Audio
 #
 #   mx5bridge-usb.sh evil-begin [audio|storage]  Evil uebernimmt den USB-Anschluss

@@ -1,4 +1,5 @@
 #!/bin/sh
+# MX5 VENENO - unofficial community mod by @JOHNSTARCZ (Starcz), 2026. Credito obrigatorio: github.com/pagueobaixista-afk/headrush-mx5-veneno
 # MX5 Bridge 0.7 (inoffiziell)
 # Schreibt Diagnosedaten auf das USB-Laufwerk des Geraets (Ordner MX5Bridge) und gibt den
 # Dateipfad aus. Aufruf: mx5bridge-diag.sh <kennung> (ab 0.6 nur noch auf Anfrage: Aktion 'diag')

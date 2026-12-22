@@ -24,6 +24,10 @@
 #   (o script escreve NAM/nam_sync_relatorio.txt quando muda alguma coisa)
 MODE=${1:-boot}
 unset LD_PRELOAD   # chamado de dentro do Evil herdaria o libnam_preload em cada comando
+# [v11.2] na partida o mount_usb_img chama "transfer" e o runevil chama "boot" logo depois: o trabalho era feito
+# duas vezes antes do aplicativo abrir (~1,8 s a mais medidos na MX5). Sem /tmp/evil.pid ainda estamos na partida:
+# o "boot" faz tudo. Saida da transferencia USB (aplicativo rodando, evil.pid existe) continua igual.
+if [ "$MODE" = transfer ] && [ ! -e /tmp/evil.pid ] && [ -z "${NAM_SYNC_DIR:-}" ]; then echo "== transfer na partida: fica para o boot"; exit 0; fi
 for _q in $(awk -F: '/ff580000.usb/ {gsub(/ /,"",$1); print $1}' /proc/interrupts 2>/dev/null); do echo 8 > /proc/irq/$_q/smp_affinity 2>/dev/null; done   # USB no nucleo 3 (v9.2)
 # Idioma da tela (v9.2, pagina 4 do Global Settings): "pt", "es" ou "fr" em /media/az01-internal/Evil/mx5mod_lang monta, so na
 # partida e antes do aplicativo abrir, uma copia traduzida do Evil por cima do original (bind mount; nada e gravado
@@ -71,12 +75,9 @@ if [ "$MODE" = boot ] || [ "$MODE" = transfer ]; then
 		DBF=${NAM_SYNC_DB:-/media/az01-internal/Evil/evil.db}; O=/tmp/mx5_ir_faltando
 		[ -d "$IRD" ] && [ -x "$Q" ] || exit 0
 		find "$IRD" -iname '*.wav' | sed 's#.*/##; s#\.[wW][aA][vV]$##' | tr 'A-Z' 'a-z' | sort -u > $O.irs
+		# [v11.5] uma passada so (awk) e o nome inteiro ate o ')"' final: IR com parenteses no nome nao aparece mais como faltando
 		"$Q" -cmd ".timeout 4000" -separator '	' "file:$DBF?mode=ro" "select name, content from rigs" 2>/dev/null |
-		while IFS='	' read -r n c; do
-			echo "$c" | grep -o '\[name\]([^)]*)' | sed 's/^\[name\](//; s/)$//' | sort -u | while read -r ir; do
-				[ -n "$ir" ] && ! grep -qixF "$ir" $O.irs && printf '%s\t%s\n' "$ir" "$n"
-			done
-		done | sort -u > $O.tmp
+		awk -F'\t' 'NR==FNR { ok[$0]=1; next } { n=$1; c=$0; sub(/^[^\t]*\t/, "", c); while (match(c, /\[name\]\([^"]*\)"/)) { ir=substr(c, RSTART+7, RLENGTH-9); c=substr(c, RSTART+RLENGTH); if (ir != "" && !(tolower(ir) in ok)) print ir "\t" n } }' $O.irs - | sort -u > $O.tmp
 		mv $O.tmp $O; rm -f $O.irs
 	) </dev/null >/dev/null 2>&1 &
 fi
@@ -218,6 +219,18 @@ if [ "$MODE" = boot ] && [ "${NAM_SYNC_DRY:-0}" != 1 ] && [ -f "$DB" ] && [ -r "
         echo "Tynder: presets renomeados (nomes novos)" || echo "Tynder: renomear presets falhou"
     fi
 fi
+# [v12] Drop com CAPO/MIX. [v11.10] Presets Starcz: EQ/Comp (Cali Q, Comp, ParaEQ, Bass EQ) e Boo Booster. Uma vez so; nao mexe em preset do usuario.
+for VSQL in starcz_eq_presets:5c0a1110-e0e0-4e51-9a11-5a7c2e000001 starcz_boo_presets:5c0a1110-b000-4e51-9a11-5a7c2e000002 starcz_drop_presets:5c0a1111-d000-4e51-9a11-5a7c2e000003; do
+    VF=/usr/Evil/Scripts/${VSQL%%:*}.sql; VID=${VSQL#*:}
+    if [ "$MODE" = boot ] && [ "${NAM_SYNC_DRY:-0}" != 1 ] && [ -f "$DB" ] && [ -r "$VF" ] && [ -x "$SQL" ]; then
+        if [ "$("$SQL" -readonly "$DB" "select count(*) from settings where id='$VID'")" = 0 ]; then
+            mig_backup "${VSQL%%:*}" &&
+            "$SQL" -bail -cmd ".timeout 4000" "$DB" < "$VF" &&
+            echo "${VSQL%%:*}: banco instalado, backup em $MIG_BAK" ||
+            { mig_falhou; echo "${VSQL%%:*}: instalacao pendente, conferir o backup e o banco"; }
+        fi
+    fi
+done
 # v9.6: gate do NAM -60 dB. Migracao unica dos rigs/presets ajustados a mao (ver gate60.sql), antes de abrir o Evil.
 GATE_SQL=/usr/Evil/Scripts/gate60.sql
 if [ "$MODE" = boot ] && [ "${NAM_SYNC_DRY:-0}" != 1 ] && [ -f "$DB" ] && [ -r "$GATE_SQL" ] && [ -x "$SQL" ]; then
@@ -306,10 +319,39 @@ done < $T.lst
 cp $T.lst /tmp/mx5_nam_lista.txt 2>/dev/null   # [v10] nomes por numero para a tela do NAM (dois NAM no rig)
 
 # 2) validar cada arquivo e ler o volume (metadata.loudness) -- uma unica chamada ao sqlite
-while IFS= read -r f; do
-	echo "select case when json_valid(x) then (json_extract(x,'\$.architecture') is not null and ifnull(json_type(x,'\$.config'),'') = 'object') else 0 end, case when json_valid(x) and json_type(x,'\$.metadata.loudness') in ('real','integer') then json_extract(x,'\$.metadata.loudness') else '' end, '$(q "$f")' from (select cast(readfile('$(q "$NAM/$f")') as text) x);"
-done < $T.lst > $T.chk.sql
+# [v11.2] SQL gerado num awk so (antes eram 2 sed por arquivo, ~0,4 s com 56 modelos) e cache pela data de cada arquivo
+# (nam_sync_cache.db na memoria interna): so modelo novo ou alterado e lido e conferido de novo. Se algo der errado
+# com o cache, apaga o cache e confere tudo como antes.
+CACHE=${NAM_SYNC_CACHE:-/media/az01-internal/Evil/nam_sync_cache.db}
+chk_sql() { # $1 = arquivo do cache ou :memory:
+	echo "create temp table l(ord integer, name text);"
+	awk 'BEGIN { q = "\047" } { s = $0; gsub(q, q q, s); printf "insert into l values(%d, %s%s%s);\n", NR, q, s, q }' $T.lst
+	echo "attach '$(q "$1")' as c; create table if not exists c.v(name text primary key, mt integer, ok integer, loud);"
+	echo "create temp table fs as select substr(name, length('$(q "$NAM")') + 2) name, mtime mt from fsdir('$(q "$NAM")');"
+	echo "create temp table dir(d text); insert into dir values('$(q "$NAM")');"
+	cat <<'CHKEOF'
+create temp table r as select l.ord ord, l.name name, fs.mt mt, v.ok ok, v.loud loud,
+	(v.name is not null and fs.mt is not null and v.mt = fs.mt) hit
+	from l left join fs on fs.name = l.name left join c.v v on v.name = l.name;
+create temp table nv as select name,
+	case when json_valid(x) then (json_extract(x,'$.architecture') is not null and ifnull(json_type(x,'$.config'),'') = 'object') else 0 end ok,
+	case when json_valid(x) and json_type(x,'$.metadata.loudness') in ('real','integer') then json_extract(x,'$.metadata.loudness') else '' end loud
+	from (select name, cast(readfile((select d from dir) || '/' || name) as text) x from r where not hit);
+create temp table res as select r.ord ord, r.name name, r.mt mt,
+	ifnull(case when r.hit then r.ok else nv.ok end, 0) ok, ifnull(case when r.hit then r.loud else nv.loud end, '') loud
+	from r left join nv on nv.name = r.name;
+select ok, loud, name from res order by ord;
+create temp table mud as select (select count(*) from r where not hit) > 0 or (select count(*) from c.v) != (select count(*) from r) m;
+delete from c.v where (select m from mud);
+insert or replace into c.v select name, mt, ok, loud from res where (select m from mud) and mt is not null;
+CHKEOF
+}
+if [ $DRY = 1 ]; then chk_sql :memory: > $T.chk.sql; else chk_sql "$CACHE" > $T.chk.sql; fi
 "$SQL" -separator '|' :memory: < $T.chk.sql > $T.chk 2>/dev/null
+if [ "$(wc -l < $T.chk)" != "$(wc -l < $T.lst)" ] && [ $DRY = 0 ]; then
+	echo "cache dos modelos com problema: apagado, conferindo todos"; rm -f "$CACHE"
+	chk_sql :memory: > $T.chk.sql; "$SQL" -separator '|' :memory: < $T.chk.sql > $T.chk 2>/dev/null
+fi
 total=$(wc -l < $T.lst); lidos=$(wc -l < $T.chk); ruins=$(grep -c '^0|' $T.chk)
 if [ "$lidos" != "$total" ]; then
 	echo "validacao nao rodou ($lidos de $total): nenhum arquivo e descartado, volume nao e calculado"
@@ -338,25 +380,26 @@ if [ "$MODE" = deferred ] && [ -s /tmp/nam_sync.rep_files ]; then
 	cat /tmp/nam_sync.rep_files >> $T.rep; rm -f /tmp/nam_sync.rep_files
 fi
 
+# [v11.2] lista de modelos igual a da ultima vez (mesmos nomes, mesma ordem) e rigs ja no formato atual:
+# nenhum rig precisa de correcao de posicao, entao pula a leitura de todos os rigs (json_tree, a parte mais cara)
+grep '^1|' $T.chk > $T.good
+MESMA=0
+if [ -f "$STATE" ] && [ $OFS0 = 3 ]; then
+	sed 's/^[0-9]*|//' "$STATE" > $T.oldn
+	sed 's/^1|[^|]*|//; s/[.][^.]*$//' $T.good > $T.newn
+	cmp -s $T.oldn $T.newn && MESMA=1
+fi
 # 3) e 4) rigs e presets, numa transacao
 {
-	echo "create temp table cfg(t real, niv integer, ofs integer); insert into cfg values($TARGET, $NIVELAR, $OFS0);"
+	echo "create temp table cfg(t real, niv integer, ofs integer, mesma integer); insert into cfg values($TARGET, $NIVELAR, $OFS0, $MESMA);"
 	echo "create temp table want(name text primary key collate nocase, pos integer, loud real, level integer default 50);"
-	r=0
-	grep '^1|' $T.chk > $T.good
-	while IFS='|' read -r ok loud f; do
-		[ $r -gt 255 ] && break
-		echo "insert or ignore into want(name, pos, loud) values('$(q "${f%.*}")', $r, ${loud:-NULL});"
-		r=$((r + 1))
-	done < $T.good
+	# [v11.2] um awk so (antes: 1 sed por modelo)
+	awk -F'|' 'BEGIN { q = "\047" } NR <= 256 { f = $0; sub(/^[^|]*[|][^|]*[|]/, "", f); n = f; sub(/[.][^.]*$/, "", n); gsub(q, q q, n)
+		printf "insert or ignore into want(name, pos, loud) values(%s%s%s, %d, %s);\n", q, n, q, NR - 1, ($2 == "" ? "NULL" : $2) }' $T.good
 	echo "create temp table old(name text primary key collate nocase, pos integer, level integer);"
 	if [ -f "$STATE" ]; then
-		r=0
-		while IFS='|' read -r lvl name; do
-			case "$lvl" in ''|*[!0-9]*) continue ;; esac
-			echo "insert or ignore into old values('$(q "$name")', $r, $lvl);"
-			r=$((r + 1))
-		done < "$STATE"
+		awk 'BEGIN { q = "\047"; r = 0 } { i = index($0, "|"); if (!i) next; lvl = substr($0, 1, i - 1); if (lvl == "" || lvl ~ /[^0-9]/) next
+			n = substr($0, i + 1); gsub(q, q q, n); printf "insert or ignore into old values(%s%s%s, %d, %s);\n", q, n, q, r++, lvl }' "$STATE"
 	fi
 	cat <<'SQLEOF'
 create temp table lv(level integer, cdb integer);
@@ -377,7 +420,7 @@ create temp table fix as
 	from rigs r, json_tree(r.content) j
 	join old o on o.pos = cast(j.atom * 1000 + 0.5 as integer) - (select ofs from cfg)
 	left join want w on w.name = o.name
-	where (select ok from st) and json_valid(r.content) and j.key = 'value' and j.type in ('integer', 'real')
+	where (select ok from st) and not (select mesma from cfg) and json_valid(r.content) and j.key = 'value' and j.type in ('integer', 'real')
 		and j.path glob '$.data.Patch.children."8-Bit Crush*".children.Resampling'
 		and (w.pos is null or w.pos != o.pos or (select ofs from cfg) != 3);
 begin immediate;
@@ -395,7 +438,7 @@ create temp table fixl as
 	from rigs r, json_tree(r.content) j
 	join old o on o.pos = cast(j.atom + 0.5 as integer) - 200
 	left join want w on w.name = o.name
-	where (select ok from st) and json_valid(r.content) and j.key = 'value' and j.type in ('integer', 'real')
+	where (select ok from st) and not (select mesma from cfg) and json_valid(r.content) and j.key = 'value' and j.type in ('integer', 'real')
 		and j.path glob '$.data.Patch.children."Ring Mod*".children.Rate'
 		and (w.pos is null or w.pos != o.pos);
 insert into log select 'rig corrigido (NAM LITE): ' || rn || ': ' || mn || ' (modelo ' || op || ' -> ' || np || ')' from fixl where np is not null;
@@ -430,22 +473,26 @@ delete from blocks where type = 'ANXIETY OD' and name glob '[0-9][0-9][0-9] - *'
 -- v9.1: o Drop Starcz mora no Panner; saem os presets de fabrica do Panner e entram os do Drop Starcz
 insert into log select 'preset de fabrica do Panner removido: ' || name from blocks where type = 'PANNER' and name in ('+DEFAULT','MACHINE','PING PONG','STEREO FAKE','VIBRO');
 delete from blocks where type = 'PANNER' and name in ('+DEFAULT','MACHINE','PING PONG','STEREO FAKE','VIBRO');
+-- [v12] presets antigos do Drop (mapa de 12 passos) saem sempre; DJENT -2/-4 antigos so pelo Depth antigo (os novos tem o mesmo nome)
+insert into log select 'preset antigo do Drop removido: ' || name from blocks where type = 'PANNER' and (name in ('+ DROP 1','+ DROP 2','+ DROP 3','+ DROP 4','+ DROP 5','+ DROP 7','+ OITAVA ABAIXO','DJENT -5','INDUSTRIAL -4','PALHETA SECA -4','SUB PESADO -4','TCHUG MAX -4') or (name in ('DJENT -2','DJENT -4') and (content like '%"Depth":{"type":0,"value":9.091}%' or content like '%"Depth":{"type":0,"value":27.273}%')));
+delete from blocks where type = 'PANNER' and (name in ('+ DROP 1','+ DROP 2','+ DROP 3','+ DROP 4','+ DROP 5','+ DROP 7','+ OITAVA ABAIXO','DJENT -5','INDUSTRIAL -4','PALHETA SECA -4','SUB PESADO -4','TCHUG MAX -4') or (name in ('DJENT -2','DJENT -4') and (content like '%"Depth":{"type":0,"value":9.091}%' or content like '%"Depth":{"type":0,"value":27.273}%')));
 create temp table dn(nm text, ct text);
 insert into dn values
-	('+ DROP 1','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":0.0},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('+ DROP 2','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":9.091},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('+ DROP 3','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":18.182},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('+ DROP 4','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":27.273},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('+ DROP 5','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":36.364},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('+ DROP 7','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":54.545},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('+ OITAVA ABAIXO','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":100.0},"Pan":{"type":0,"value":-40},"Rate":{"type":0,"value":0.3},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('DJENT -2','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":9.091},"Pan":{"type":0,"value":20},"Rate":{"type":0,"value":1.1},"Shape":{"type":0,"value":70},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('DJENT -4','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":27.273},"Pan":{"type":0,"value":20},"Rate":{"type":0,"value":1.1},"Shape":{"type":0,"value":70},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('DJENT -5','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":36.364},"Pan":{"type":0,"value":20},"Rate":{"type":0,"value":1.1},"Shape":{"type":0,"value":70},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('INDUSTRIAL -4','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":27.273},"Pan":{"type":0,"value":60},"Rate":{"type":0,"value":0.4},"Shape":{"type":0,"value":100},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('TCHUG MAX -4','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":27.273},"Pan":{"type":0,"value":100},"Rate":{"type":0,"value":2.9},"Shape":{"type":0,"value":60},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('SUB PESADO -4','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":27.273},"Pan":{"type":0,"value":-60},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":30},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
-	('PALHETA SECA -4','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":27.273},"Pan":{"type":0,"value":-10},"Rate":{"type":0,"value":5.9},"Shape":{"type":0,"value":85},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}');
+	('DROP -1 MEIO TOM','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":48},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('DROP -2 UM TOM','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":43},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('DROP -3 UM TOM E MEIO','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":39},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('DROP -4 DOIS TONS','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":35},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('DROP -5 DOIS TONS E MEIO','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":30},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('OITAVA ABAIXO -12','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":0},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('DJENT -2','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":43},"Pan":{"type":0,"value":20},"Rate":{"type":0,"value":1.1},"Shape":{"type":0,"value":70},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('DJENT -4','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":35},"Pan":{"type":0,"value":20},"Rate":{"type":0,"value":1.1},"Shape":{"type":0,"value":70},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('CAPO +2','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":57},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('CAPO +5','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":70},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('CAPO +7','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":78},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('OITAVA ACIMA +12','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":100},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":false,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('MIX OITAVA ABAIXO','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":0},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":true,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('MIX QUINTA +7','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":78},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":true,"type":1}}}},"info":{"version":"1.0.9"}}'),
+	('MIX OITAVA ACIMA','{"data":{"Panner":{"childorder":["Sync","Pan","Delay","Rate","Shape","Depth"],"children":{"Delay":{"type":0,"value":0},"Depth":{"type":0,"value":100},"Pan":{"type":0,"value":-100},"Rate":{"type":0,"value":0.1},"Shape":{"type":0,"value":50},"Sync":{"state":true,"type":1}}}},"info":{"version":"1.0.9"}}');
 insert into log select 'novo preset do Drop Starcz: ' || nm from dn where nm not in (select name from blocks where type = 'PANNER');
 insert into blocks (id, type, name, content, is_readonly)
 	select lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-a'
@@ -523,9 +570,7 @@ SQLEOF
 } > $T.sql
 # copia do banco antes de mexer em rigs: so quando a lista mudou em relacao ao estado guardado
 if [ $DRY = 0 ] && [ -f "$STATE" ]; then
-	sed 's/^[0-9]*|//' "$STATE" > $T.oldn
-	sed 's/^1|[^|]*|//; s/[.][^.]*$//' $T.good > $T.newn
-	if ! cmp -s $T.oldn $T.newn || [ $OFS0 != 3 ]; then
+	if [ $MESMA = 0 ]; then
 		"$SQL" -cmd ".timeout 4000" "file:$DB?mode=ro" ".backup '$BAK'" >/dev/null 2>&1 && echo "copia do banco antes das mudancas: $BAK"
 	fi
 fi

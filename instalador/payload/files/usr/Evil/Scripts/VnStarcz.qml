@@ -6,6 +6,8 @@
 // v9.6: a aba passa a se chamar BASS; o NAM A2 PRO sai dela e vira um atalho proprio, acima da aba (toque direto).
 // v10: atalho IR STARCZ entre o NAM A2 PRO e o BASS (tirado na v10b: abria Reverb).
 // v16: atalho NAM LITE (Ring Mod) logo abaixo do NAM A2 PRO e acima do BASS (pedido do usuario 12/12).
+// v11.7: letras e margens acompanham a altura do botao (Pedalboard/Gig usam 90 px).
+// [v11.10 Claude 20/12/2026] aba BASS vira STARCZ e lista todos os pedais modificados (pedido do Johnny).
 // v10b: a categoria nativa Custom IR sobe para logo abaixo do BASS (a linha original dela e escondida no ListSelectorPanel).
 import QtQuick 2.2
 
@@ -14,6 +16,7 @@ Column {
     property var p: null        // ListSelectorPanel (itemPanel)
     property real bh: 54        // altura do botao da lista
     property real sp: 3         // espaco entre botoes
+    readonly property real k: bh / 54   // [v11.7] escala das letras: 1 na MX5 (54 px), ~1,67 na Pedalboard/Gig (90 px)
     property bool aberta: false
     spacing: sp
     // altura explicita: o Loader do ListSelectorPanel usa item.height para empurrar o botao Amp
@@ -28,7 +31,15 @@ Column {
         ["BD DI V3", "Pitch Delay", todas],
         ["B DIST 7000 VX", "B Dist 7000", ["Distortion"]],
         ["BASS BIG MUFFIN", "Tri Fuzz", ["Distortion"]],
-        ["TYNDER", "Anxiety OD", ["Distortion"]]
+        ["TYNDER", "Anxiety OD", ["Distortion"]],
+        ["TS STARCZ", "Green JRC-OD", ["Distortion"]],
+        ["BOO BOOSTER", "White Boost", ["Distortion"]],
+        ["STARCZ CALQ", "Graphic EQ", ["Dynamics/EQ"]],
+        ["STARCZ COMP", "Side Comp", ["Dynamics/EQ"]],
+        ["STARCZ PARAEQ", "Para EQ", ["Dynamics/EQ"]],
+        ["STARCZ BASS EQ", "Bass EQ", ["Dynamics/EQ"]],
+        ["STARCZ DELAY", "AIR Delay", ["Reverb/Delay"]],
+        ["STARCZ VERB", "Party Verb", ["Reverb/Delay"]]
     ]
 
     function botao(item, aperto) { return aperto ? "#44F511" : item ? "#2c2d30" : "#3b3b3d"; }
@@ -39,15 +50,15 @@ Column {
         width: aba.width; height: aba.bh
         onClicked: if (aba.p) aba.p.namGo(aba.nam[1], aba.nam[2])
         Rectangle { anchors.fill: parent; color: aba.botao(false, atNam.pressed) }
-        Rectangle { width: 6; height: parent.height; color: "#ff6a55"; visible: !atNam.pressed }
+        Rectangle { width: 6 * aba.k; height: parent.height; color: "#ff6a55"; visible: !atNam.pressed }
         Text {
-            x: 20; height: parent.height; verticalAlignment: Text.AlignVCenter
+            x: 20 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
             text: aba.nam[0]; color: atNam.pressed ? "black" : "white"
-            font.pixelSize: 28; font.letterSpacing: 1.8
+            font.pixelSize: 28 * aba.k; font.letterSpacing: 1.8
         }
         Text {
-            anchors.right: parent.right; anchors.rightMargin: 14; height: parent.height; verticalAlignment: Text.AlignVCenter
-            text: ">"; color: atNam.pressed ? "black" : "white"; font.pixelSize: 26; font.bold: true
+            anchors.right: parent.right; anchors.rightMargin: 14 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: ">"; color: atNam.pressed ? "black" : "white"; font.pixelSize: 26 * aba.k; font.bold: true
         }
     }
 
@@ -57,15 +68,15 @@ Column {
         width: aba.width; height: aba.bh
         onClicked: if (aba.p) aba.p.namGo(aba.lite[1], aba.lite[2])
         Rectangle { anchors.fill: parent; color: aba.botao(false, atLite.pressed) }
-        Rectangle { width: 6; height: parent.height; color: "#3fd0c9"; visible: !atLite.pressed }
+        Rectangle { width: 6 * aba.k; height: parent.height; color: "#3fd0c9"; visible: !atLite.pressed }
         Text {
-            x: 20; height: parent.height; verticalAlignment: Text.AlignVCenter
+            x: 20 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
             text: aba.lite[0]; color: atLite.pressed ? "black" : "white"
-            font.pixelSize: 28; font.letterSpacing: 1.8
+            font.pixelSize: 28 * aba.k; font.letterSpacing: 1.8
         }
         Text {
-            anchors.right: parent.right; anchors.rightMargin: 14; height: parent.height; verticalAlignment: Text.AlignVCenter
-            text: ">"; color: atLite.pressed ? "black" : "white"; font.pixelSize: 26; font.bold: true
+            anchors.right: parent.right; anchors.rightMargin: 14 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: ">"; color: atLite.pressed ? "black" : "white"; font.pixelSize: 26 * aba.k; font.bold: true
         }
     }
 
@@ -74,15 +85,15 @@ Column {
         width: aba.width; height: aba.bh
         onClicked: aba.aberta = !aba.aberta
         Rectangle { anchors.fill: parent; color: aba.botao(false, cab.pressed) }
-        Rectangle { width: 6; height: parent.height; color: "#44F511"; visible: !cab.pressed }
+        Rectangle { width: 6 * aba.k; height: parent.height; color: "#44F511"; visible: !cab.pressed }
         Text {
-            x: 20; height: parent.height; verticalAlignment: Text.AlignVCenter
-            text: "BASS"; color: cab.pressed ? "black" : "white"
-            font.pixelSize: 28; font.letterSpacing: 1.8
+            x: 20 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: "STARCZ"; color: cab.pressed ? "black" : "white"
+            font.pixelSize: 28 * aba.k; font.letterSpacing: 1.8
         }
         Text {
-            anchors.right: parent.right; anchors.rightMargin: 14; height: parent.height; verticalAlignment: Text.AlignVCenter
-            text: aba.aberta ? "-" : "+"; color: cab.pressed ? "black" : "white"; font.pixelSize: 30; font.bold: true
+            anchors.right: parent.right; anchors.rightMargin: 14 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: aba.aberta ? "-" : "+"; color: cab.pressed ? "black" : "white"; font.pixelSize: 30 * aba.k; font.bold: true
         }
     }
 
@@ -94,13 +105,13 @@ Column {
             onClicked: if (aba.p) aba.p.namGo(aba.pedais[index][1], aba.pedais[index][2])
             Rectangle { anchors.fill: parent; color: aba.botao(true, it.pressed) }
             Text {
-                x: 44; height: parent.height; verticalAlignment: Text.AlignVCenter
+                x: 44 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
                 text: aba.pedais[index][0]; color: it.pressed ? "black" : "white"
-                font.pixelSize: text.length > 13 ? 23 : 26; font.letterSpacing: text.length > 13 ? 1.0 : 1.8   // v10b: nomes longos nao encostam no ">"
+                font.pixelSize: (text.length > 13 ? 23 : 26) * aba.k; font.letterSpacing: text.length > 13 ? 1.0 : 1.8   // v10b: nomes longos nao encostam no ">"
             }
             Text {
-                anchors.right: parent.right; anchors.rightMargin: 14; height: parent.height; verticalAlignment: Text.AlignVCenter
-                text: ">"; color: it.pressed ? "black" : "white"; font.pixelSize: 26; font.bold: true
+                anchors.right: parent.right; anchors.rightMargin: 14 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
+                text: ">"; color: it.pressed ? "black" : "white"; font.pixelSize: 26 * aba.k; font.bold: true
             }
         }
     }
@@ -111,15 +122,15 @@ Column {
         width: aba.width; height: aba.bh
         onClicked: if (aba.p) { var i = aba.p.ix(aba.ci); if (i >= 0) aba.p.itemSelected(i) }
         Rectangle { anchors.fill: parent; color: aba.botao(false, atCi.pressed) }
-        Rectangle { width: 6; height: parent.height; color: "#c8ff3a"; visible: !atCi.pressed }   // v10b: beirada colorida como NAM e BASS
+        Rectangle { width: 6 * aba.k; height: parent.height; color: "#c8ff3a"; visible: !atCi.pressed }   // v10b: beirada colorida como NAM e BASS
         Text {
-            x: 20; height: parent.height; verticalAlignment: Text.AlignVCenter
+            x: 20 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
             text: "CUSTOM IR"; color: atCi.pressed ? "black" : "white"
-            font.pixelSize: 28; font.letterSpacing: 1.8
+            font.pixelSize: 28 * aba.k; font.letterSpacing: 1.8
         }
         Text {
-            anchors.right: parent.right; anchors.rightMargin: 14; height: parent.height; verticalAlignment: Text.AlignVCenter
-            text: ">"; color: atCi.pressed ? "black" : "white"; font.pixelSize: 26; font.bold: true
+            anchors.right: parent.right; anchors.rightMargin: 14 * aba.k; height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: ">"; color: atCi.pressed ? "black" : "white"; font.pixelSize: 26 * aba.k; font.bold: true
         }
     }
 }

@@ -9,7 +9,8 @@ VnPanel {
     property string mod: blockPage && blockPage.moduleTypeProp && blockPage.moduleTypeProp.translator ? blockPage.moduleTypeProp.translator.string : "Smart Harm"
     function c(n) { var e = Evil.getProperty("/Engine/Patch/" + mod + "/" + n); return e && e.translator ? e.translator : null; }
     function u(n) { var t = c(n); return t ? Number(t.unnormalized !== undefined ? t.unnormalized : t.value) : 0; }
-    function k(label, n, fmt, w, slot) { return { kind: "knob", label: label, w: w || 1, slot: slot === undefined ? -1 : slot,
+    function p_sl(n, s) { var m = {"Mix":1,"Pitch2Vol":2,"Detune1":3,"Detune2":4,"Glide":5,"Delay1":6,"Delay2":7,"Pitch1":9,"Pitch2":10,"Key":11,"Scale":12}; return m[n] !== undefined ? m[n] : (s === undefined ? -1 : s); }   // [v12] posicao no seletor fisico (ParamName lido na MX5)
+    function k(label, n, fmt, w, slot) { return { kind: "knob", label: label, w: w || 1, slot: p_sl(n, slot),
         text: function () { var t = c(n); return !t ? "--" : fmt ? fmt(u(n), t) : String(t.string); },
         pos: function () { var t = c(n); return t ? t.value : 0; },
         set: function (v) { var t = c(n); if (t && t.editable !== false) t.value = v; } }; }

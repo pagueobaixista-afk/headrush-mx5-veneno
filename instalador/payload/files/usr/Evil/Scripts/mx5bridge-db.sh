@@ -1,4 +1,5 @@
 #!/bin/sh
+# MX5 VENENO - unofficial community mod by @JOHNSTARCZ (Starcz), 2026. Credito obrigatorio: github.com/pagueobaixista-afk/headrush-mx5-veneno
 # MX5 Bridge 0.7 (inoffiziell) - Datenbankdienst
 #
 # Beantwortet Anfragen der Bridge-QML aus der Rig-Datenbank des Geraets.

@@ -1,10 +1,10 @@
 # MX5 VENENO (MX5 NAM A2) - mod comunitario nao oficial por @JOHNSTARCZ (Starcz), 2026. Ver AVISO_IA.md.
-"""MX5 VENENO v11 - instalador.
+"""MX5 VENENO v12 - instalador.
 
-Monta, no seu computador, o firmware MX5 VENENO v11 a partir do atualizador OFICIAL da HeadRush MX5 2.7
+Monta, no seu computador, o firmware MX5 VENENO v12 a partir do atualizador OFICIAL da HeadRush MX5 2.7
 (baixado do site da inMusic na hora). Nenhum arquivo da HeadRush vem neste pacote.
 Uso: de dois cliques no instalador ou arraste o atualizador oficial (.exe/.zip) que voce ja tem para cima dele.
-Saida: 1_INSTALAR_MX5_VENENO_v11 (pronto para gravar), 2_RESTAURAR_ORIGINAL_2.7 (o oficial, sem mudanca)
+Saida: 1_INSTALAR_MX5_VENENO_v12 (pronto para gravar), 2_RESTAURAR_ORIGINAL_2.7 (o oficial, sem mudanca)
 e a arte do MX-Edit. Opcoes de linha de comando: --pt / --en / --es (idioma).
 (O instalador da v9.1, com a escolha de arte, ficou em instalar_v91.py.)"""
 import hashlib, json, lzma, os, shutil, struct, sys, tempfile
@@ -15,7 +15,7 @@ BASE = os.path.dirname(os.path.abspath(sys.executable)) if FROZEN else os.path.d
 sys.path.insert(0, os.path.join(HERE, 'bridge'))
 import patcher, ext4, fitpatch, xzblocks, bridgepatch   # do MX5 Bridge 0.7 (TicT4x, licenca MIT)
 
-VERSAO = 'v11'
+VERSAO = 'v12'
 PAYLOAD = os.path.join(HERE, 'payload')
 SAIDA, SAIDA_ORIG = '1_INSTALAR_MX5_VENENO_%s', '2_RESTAURAR_ORIGINAL_2.7'
 MAGIC_CORE = b'MX5NAMCORE1\0'
@@ -226,6 +226,13 @@ def monta(raw):
     if sha1(raw) != man['firmware_oficial_sha1']:
         raise Falha('este nao e o firmware oficial HeadRush MX5 2.7 (use o atualizador baixado do site da HeadRush)')
     diga('Gravando %d arquivos ...' % len(files))
+    pastas = sorted((e['caminho'], e['modo']) for e in man['arquivos'] if e['tipo'] == 'pasta')
+    if pastas:   # [v12] pastas novas (capas): libera grupos ext4 e cria as pastas antes dos arquivos
+        import ext4_dir
+        precisa = sum((len(d) + 200) // fs.bs + 2 for p, (d, m, u, g) in files.items() if p != '/usr/Evil/Evil') + 256
+        ext4_dir.init_grupos(fs, precisa)
+        for p, m in pastas:
+            ext4_dir.mkdir(fs, p, m)
     for p, (data, mode, uid, gid) in files.items():
         if p == '/usr/Evil/Evil':
             grava_no_lugar(fs, p, data)
@@ -243,8 +250,8 @@ def monta(raw):
     if lzma.decompress(xz) != img:
         raise Falha('conferencia da compressao falhou')
     new = fitpatch.replace_image(raw, 'rootfs', xz)
-    new = fitpatch.replace_image(new, 'splash', open(os.path.join(PAYLOAD, 'splash_v11.xz'), 'rb').read())
-    new = fitpatch.replace_image(new, 'recoverysplash', open(os.path.join(PAYLOAD, 'recoverysplash_v11.xz'), 'rb').read())
+    new = fitpatch.replace_image(new, 'splash', open(os.path.join(PAYLOAD, 'splash_v12.xz'), 'rb').read())
+    new = fitpatch.replace_image(new, 'recoverysplash', open(os.path.join(PAYLOAD, 'recoverysplash_v12.xz'), 'rb').read())
     if not fitpatch.verify(new):
         raise Falha('conferencia da imagem final falhou')
     return new, files
@@ -285,7 +292,7 @@ def main():
         for name in patcher.UPDATER_FILES:
             if name != 'Config.json':
                 shutil.copy(os.path.join(folder, name), os.path.join(out, name))
-        shutil.copy(os.path.join(PAYLOAD, 'background_v11.png'), os.path.join(out, 'Background.png'))
+        shutil.copy(os.path.join(PAYLOAD, 'background_v12.png'), os.path.join(out, 'Background.png'))
         orig = os.path.join(BASE, SAIDA_ORIG)
         shutil.rmtree(orig, ignore_errors=True)
         shutil.copytree(folder, orig)

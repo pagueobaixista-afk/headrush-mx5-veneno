@@ -11,7 +11,8 @@ VnPanel {
     property string mod: blockPage && blockPage.moduleTypeProp && blockPage.moduleTypeProp.translator ? blockPage.moduleTypeProp.translator.string : "Tri Fuzz"
     function c(n) { var e = Evil.getProperty("/Engine/Patch/" + mod + "/" + n); return e && e.translator ? e.translator : null; }
     function u(n) { var t = c(n); return t ? Number(t.unnormalized !== undefined ? t.unnormalized : t.value) : 0; }
-    function k(label, n, fmt, w) { return { kind: "knob", label: label, w: w || 1,
+    function p_sl(n, s) { var m = {"Volume":1,"Sustain":2,"Tone":3}; return m[n] !== undefined ? m[n] : (s === undefined ? -1 : s); }   // [v12] posicao no seletor fisico (ParamName lido na MX5)
+    function k(label, n, fmt, w) { return { kind: "knob", label: label, w: w || 1, slot: p_sl(n),
         text: function () { var t = c(n); return !t ? "--" : fmt ? fmt(u(n), t) : String(t.string); },
         pos: function () { var t = c(n); return t ? t.value : 0; },
         set: function (v) { var t = c(n); if (t && t.editable !== false) t.value = v; } }; }

@@ -103,7 +103,7 @@ Item {
             height: 34
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: status.pedalState === true ? "B" : status.pedalState === false ? "A" : "–"
+            text: status.pedalState === true ? "B" : status.pedalState === false ? "A" : "�"
             // A amarelo, B vermelho: da para ver de longe qual pedal esta ativo
             color: status.pedalState === true ? "#FF3B30" : "#FFBF24"
             font.pixelSize: 36
@@ -117,7 +117,7 @@ Item {
             height: 29
             horizontalAlignment: Text.AlignRight
             verticalAlignment: Text.AlignVCenter
-            text: status.hasTempo ? String(Math.round(status.bpm)) : "–"
+            text: status.hasTempo ? String(Math.round(status.bpm)) : "�"
             color: "#FFFFFF"
             font.pixelSize: 27
             font.bold: true
@@ -154,4 +154,6 @@ Item {
             onClicked: status.tap(Date.now())
         }
     }
+    VnDropSnap { }   // [v11.11] Drop: 1 clique do seletor = 1 semitom
+    VnCores { }   // [v11.10] cor Starcz automatica ao inserir pedal (sempre carregado com o rig)
 }

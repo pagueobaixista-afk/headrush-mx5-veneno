@@ -9,7 +9,8 @@ VnPanel {
     property string mod: blockPage && blockPage.moduleTypeProp && blockPage.moduleTypeProp.translator ? blockPage.moduleTypeProp.translator.string : "8-Bit Crush"
     function c(n) { var e = Evil.getProperty("/Engine/Patch/" + mod + "/" + n); return e && e.translator ? e.translator : null; }
     function u(n) { var t = c(n); return t ? Number(t.unnormalized !== undefined ? t.unnormalized : t.value) : 0; }
-    function k(label, n, fmt, w, slot) { return { kind: "knob", label: label, w: w || 1, slot: slot === undefined ? -1 : slot,
+    function p_sl(n, s) { var m = {"Drive":1,"FXOut":2,"Mix":3,"Mode":4,"BitGainScale":5,"Resampling":6,"AntiAliasing":7,"ThresholdExp":8,"ThresholdComp":9,"Freq":10,"Q":11}; return m[n] !== undefined ? m[n] : (s === undefined ? -1 : s); }   // [v12] posicao no seletor fisico (ParamName lido na MX5)
+    function k(label, n, fmt, w, slot) { return { kind: "knob", label: label, w: w || 1, slot: p_sl(n, slot),
         text: function () { var t = c(n); return !t ? "--" : fmt ? fmt(u(n), t) : String(t.string); },
         pos: function () { var t = c(n); return t ? t.value : 0; },
         set: function (v) { var t = c(n); if (t && t.editable !== false) t.value = v; } }; }
