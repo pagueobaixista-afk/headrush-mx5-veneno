@@ -198,8 +198,12 @@ def plano(fs):
     return man, files
 
 
-# Recursos Qt do /usr/Evil/Evil da MX5 2.7 (SHA1 conferido antes): (tabela de nomes, arvore, dados)
-_RCC = ((44006720, 44035336, 25610928), (44021288, 44044000, 30005624), (44024240, 44046096, 36734176))
+# Recursos Qt do /usr/Evil/Evil 2.7 de cada aparelho (SHA1 conferido antes): (tabela de nomes, arvore, dados)
+_RCC = {
+    'mx5': ((44006720, 44035336, 25610928), (44021288, 44044000, 30005624), (44024240, 44046096, 36734176)),
+    'gigboard': ((43555912, 43584392, 25498800), (43570344, 43592968, 29554816), (43573296, 43595064, 36283368)),
+    'pedalboard': ((44950584, 44984480, 25929080), (44970432, 44996000, 30949512), (44973384, 44998096, 37678064)),
+}[ALVO]
 
 
 def exporta_arte_editor(evil, pasta):
@@ -235,6 +239,28 @@ def exporta_arte_editor(evil, pasta):
                 open(dest, 'wb').write(d)
                 n += 1
         anda(0, '')
+    return n
+
+
+CAPAS = '/usr/Evil/Scripts/capas/'
+
+
+def capas_do_mod(files, pasta):
+    """Poe por cima as capas do mod (as que o aparelho mostra), que ficam em arquivos separados do programa."""
+    n = 0
+    for p, (d, *_) in sorted(files.items()):
+        if not p.startswith(CAPAS) or not p.endswith('.png') or p.endswith('/bloqueio.png'):
+            continue
+        dest = os.path.join(pasta, *p[len(CAPAS):].split('/'))
+        dir_, nome = os.path.split(dest)
+        if not os.path.exists(dest) and os.path.isdir(dir_):   # modelo com nome encurtado na capa: usa o nome do aparelho
+            a = nome[:-4].split()
+            iguais = [x for x in os.listdir(dir_) if len(a) == 2 and x[:-4].split()[0] == a[0] and x[:-4].split()[-1] == a[1]]
+            if len(iguais) == 1:
+                dest = os.path.join(dir_, iguais[0])
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, 'wb').write(d)
+        n += 1
     return n
 
 
@@ -300,8 +326,10 @@ def main():
         diga(T('abre'))
         folder = patcher.unpack(os.path.abspath(src), work)
         new, files = monta(open(os.path.join(folder, 'Update.img'), 'rb').read())
-        if ALVO == 'mx5':
-            diga(T('arte', exporta_arte_editor(files['/usr/Evil/Evil'][0], os.path.join(BASE, 'MX-Edit', 'arte'))))
+        arte = os.path.join(BASE, 'MX-Edit', 'arte')
+        total = exporta_arte_editor(files['/usr/Evil/Evil'][0], arte)
+        capas_do_mod(files, arte)
+        diga(T('arte', total))
         out = os.path.join(BASE, SAIDA)
         os.makedirs(out, exist_ok=True)
         open(os.path.join(out, 'Update.img'), 'wb').write(new)

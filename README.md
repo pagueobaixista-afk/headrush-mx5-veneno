@@ -21,17 +21,17 @@ Go to **[Releases](../../releases/latest)** and download the zip for **your** de
 | Device | File |
 |---|---|
 | HeadRush MX5 | **`MX5_VENENO_v13.zip`** (includes MX-Edit) |
-| HeadRush Gigboard | **`GIGBOARD_VENENO_v13.zip`** |
+| HeadRush Gigboard | **`GIGBOARD_VENENO_v13.zip`** (includes MX-Edit, beta) |
 | HeadRush Pedalboard | not released yet, still in testing |
 
-The zip contains only the project's own files: the **installer**, a short read-me and the licenses (plus **MX-Edit** on the MX5). No HeadRush file is in the package. The names below are for the MX5; on the Gigboard, read `GIGBOARD` where it says `MX5`.
+The zip contains only the project's own files: the **installer**, **MX-Edit**, a short read-me and the licenses. No HeadRush file is in the package. The names below are for the MX5; on the Gigboard, read `GIGBOARD` where it says `MX5`.
 
 1. Extract the whole zip into a folder.
-2. Double-click **`Instalar_MX5_VENENO_v13.exe`** (keep the `_internal` folder next to it). It downloads the **official** HeadRush MX5 2.7 updater from the inMusic website and builds v13 on your PC (1 to 3 minutes). If Windows warns you, click *More info* → *Run anyway*. If the download fails, the installer shows the official link: download it with your browser and drag that zip onto the installer.
+2. Double-click **`Instalar_MX5_VENENO_v13.exe`** (keep the `_internal` folder next to it). It downloads the **official** HeadRush MX5 2.7 updater from the inMusic website and builds v13 on your PC (1 to 3 minutes). If Windows warns you, click *More info* → *Run anyway*. The programs are not digitally signed, so some antivirus software may flag them; the SHA-256 of each zip is on the release page and the installer source is in `instalador/`. If the download fails, the installer shows the official link: download it with your browser and drag that zip onto the installer.
 3. Next to the installer you get:
    - **`1_INSTALAR_MX5_VENENO_v13`**: the firmware, ready to flash;
    - **`2_RESTAURAR_ORIGINAL_2.7`**: the official updater, to go back to stock whenever you want;
-   - **`MX-Edit\arte`**: the pedal covers for the editor (MX5 only).
+   - **`MX-Edit\arte`**: the pedal covers for the editor.
 4. Close Wave Link, your DAW, MX-Edit and other audio apps. On the MX5: **Global Settings → … → Firmware Update**. Wait for the update screen to show completely.
 5. Open `FirmwareUpdater.exe` in `1_INSTALAR_MX5_VENENO_v13` and click **Instalar MX5 VENENO v13**. Do not disconnect until it finishes.
 
@@ -40,7 +40,7 @@ Your rigs and NAM models stay on the device. Coming from v12, v11 or v10, you ca
 **Check your old rigs:** v13 uses 8 more factory pedals (Detune, Ten Freq EQ, AIR Filter, Shimmer, Multi Chorus, Reso Delay, Dyn Delay and the "EPB II Clean" amp). Rigs that used them will sound different.
 
 ## NAM engine from TONE3000
-The NAM engine comes from TONE3000's open-source [nam-a2-engine](https://github.com/tone-3000/nam-a2-engine) (MIT license). v13 ships with that engine, and we checked that the MX5 sounds the same as official NAM.
+The NAM engine comes from TONE3000's open-source [nam-a2-engine](https://github.com/tone-3000/nam-a2-engine) (MIT license). v13 uses version 2.1.0, TONE3000's latest when this was published (January 2, 2027), and we checked that the MX5 sounds the same as official NAM.
 
 ## Stock 2.7 × VENENO v13
 
@@ -205,7 +205,7 @@ Internal space and trash, **EQUAL VOLUME**, **CALIBRATE DBU**, NAM models ready 
 
 ## MX-Edit (PC editor)
 
-The MX5 package includes **portable MX-Edit**, no install needed. Connect the MX5 over USB with **USB Audio off** and open `MX-Edit.exe`. Use the one in the v13 zip: older builds do not know the new pedals. Fork of [TicT4x's MX-Edit](https://github.com/TicT4x/MX-Edit) (MIT): [pagueobaixista-afk/MX-Edit](https://github.com/pagueobaixista-afk/MX-Edit).
+Every package includes **portable MX-Edit**, no install needed. Run the installer first: it creates the pedal covers, the same ones the device shows. Then connect the device over USB with **USB Audio off** and open `MX-Edit.exe`. On the Gigboard it is a **beta** that has not been tried on real hardware yet: back up your rigs first. Use the one in the v13 zip: older builds do not know the new pedals. Fork of [TicT4x's MX-Edit](https://github.com/TicT4x/MX-Edit) (MIT): [pagueobaixista-afk/MX-Edit](https://github.com/pagueobaixista-afk/MX-Edit).
 
 ## Known limitations
 
