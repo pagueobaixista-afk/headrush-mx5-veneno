@@ -1,0 +1,10 @@
+﻿//     __ _____ _____ _____
+//  __|  |   __|     |   | |  JSON for Modern C++
+// |  |  |__   |  |  | | | |  version 3.12.0
+// |_____|_____|_____|_|___|  https://github.com/nlohmann/json
+//
+// SPDX-FileCopyrightText: 2013 - 2025 Niels Lohmann <https://nlohmann.me>
+// SPDX-License-Identifier: MIT
+
+Origem no disco: motor\fonte\nam_core\Dependencies\nlohmann\json.hpp (cabecalho SPDX MIT; arquivo LICENSE separado nao presente em disco).
+Texto MIT padrao tambem referenciado em tarefa4\_lolgab_016\headrush-nam-mod-0.1.6\THIRD_PARTY_LICENSES.md.

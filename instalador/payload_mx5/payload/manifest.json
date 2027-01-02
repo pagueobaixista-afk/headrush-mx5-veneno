@@ -1,0 +1,3385 @@
+{
+ "formato": 3,
+ "aparelho": "mx5",
+ "versao": "v13",
+ "firmware_oficial_sha1": "82b5639ceaba94d3c07b8880694d5de2e21b9f43",
+ "arquivos": [
+  {
+   "caminho": "/usr/Evil/Assignments/HG04_Control_Surface_MIDI_1_Assignments.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6ae8f9331e10c6d1c510651b7b6fec22d9816e88",
+   "tipo": "edicao",
+   "base_sha1": "fe260b92462e7126995c8ec5c12360f96f5ad9fe",
+   "base_modo": 33188,
+   "linhas": [
+    [
+     "=",
+     11
+    ],
+    [
+     "+",
+     "    // [MX5 VENENO v12] RIG HOLD (flag mx5mod_rig_hold, criada pelo hook, so Hybrid, Prev/Next Rig): toque\n    // < 150 ms nao troca; soltar 150-900 ms troca 1x; segurado 1 s = funcao de segurar de\n    // fabrica sem troca (FS2 Looper, FS3 afinador). A pisada protegida nao chega ao motor (valueTransform devolve 0).\n\n    // [MX5 VENENO v12] On Press sem acao dupla by @JOHNSTARCZ (Starcz): quando o FS\n    // ja foi solto (On Press solta na descida), a soltura fisica seguinte e ignorada,\n    // pois cada \"Up\" gravado aciona o FS no motor (FS1 virava momentaneo, rigs pulavam 2).\n    // Segurar com On Press: valueTransform ve a nota fisica; pe 700 ms no pedal depois do\n    // On Press soltar = desfaz o toque (Prev<->Next Rig ou novo toque no mesmo FS) e abre\n    // FS1 menu de modo, FS2 Looper, FS3 afinador. Sem On Press: fabrica.\n"
+    ],
+    [
+     "=",
+     10
+    ],
+    [
+     "+",
+     "        valueTransform: QtObject {\n            property bool phys: false\n            property var labels: []\n            property bool guard: false\n            property bool guardDone: false\n            property double guardT: 0\n            property Timer tunerT: Timer { interval: 1000 }\n            function rigHoldOn() {\n                try {\n                    return App.isFileExist(\"/media/az01-internal/Evil/mx5mod_rig_hold\");\n                } catch (e) {\n                    return false;\n                }\n            }\n            function str(path) {\n                var p = App.getProperty(path);\n                return p && p.translator ? String(p.translator.string || \"\") : \"\";\n            }\n            function rawDown(i) {\n                var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + i);\n                return p && p.translator ? !!p.translator.state : false;\n            }\n            property Timer holdT: Timer { interval: 700 }\n            property Timer goT: Timer { interval: 250 }\n            function txt(i) {\n                var p = App.getProperty(\"/Engine/RedirCtrl/ButtonText\" + i);\n                return p && p.translator ? String(p.translator.string || \"\").toLowerCase() : \"\";\n            }\n            property int tapFs: 0\n            property Timer tapT: Timer { interval: 40 }\n            function up(i) {\n                // toque completo: pisa, espera 40 ms e solta (pisa+solta no mesmo instante nao aciona;\n                // testado pela Bridge: com 50 ms de intervalo troca o rig)\n                var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + i);\n                if (p && p.translator) {\n                    tapFs = i;\n                    p.translator.state = true;\n                    tapT.restart();\n                }\n            }\n            Component.onCompleted: {\n                holdT.triggered.connect(function () {\n                    var fs = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS1\");\n                    if (guard || !phys || !fs || !fs.translator || fs.translator.state)\n                        return;\n                    // desfaz o toque do On Press antes de abrir a tela de segurar\n                    var me = labels[1], other = 0;\n                    if (me === \"prev rig\" || me === \"next rig\")\n                        for (var i = 1; i <= 3; i++)\n                            if (labels[i] === (me === \"prev rig\" ? \"next rig\" : \"prev rig\")) other = i;\n                    up(other > 0 ? other : 1);\n                    console.warn(\"VNFS hold FS1 desfaz \" + me + \" via FS\" + (other > 0 ? other : 1));\n                    goT.restart();\n                });\n                tunerT.triggered.connect(function () {\n                    if (!guard || !phys)\n                        return;\n                    guardDone = true;\n                    var t = App.getProperty(\"/Engine/RedirCtrl/SelectModeMode\");\n                    if (t && t.translator) t.translator.state = true;\n                    console.warn(\"VNFS righold segurar FS1 SelectModeMode\");\n                });\n                tapT.triggered.connect(function () {\n                    var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + tapFs);\n                    if (p && p.translator) p.translator.state = false;\n                });\n                goT.triggered.connect(function () {\n                    var h = App.getProperty(\"/Engine/RedirCtrl/SelectModeMode\");\n                    if (h && h.translator) h.translator.state = true;\n                });\n            }\n            function transformValue(v) {\n                phys = v > 0.5;\n                if (phys) {\n                    labels = [\"\", txt(1), txt(2), txt(3)];\n                    var me = labels[1];\n                    guard = (me === \"prev rig\" || me === \"next rig\") && str(\"/Engine/RedirCtrl/BoardMode\") === \"Hybrid\" &&\n                            !rawDown(2) && !rawDown(3) && rigHoldOn();\n                    if (guard) {\n                        // RIG HOLD: o motor nao ve a pisada; decide na soltura\n                        guardDone = false;\n                        guardT = Date.now();\n                        tunerT.restart();\n                        console.warn(\"VNFS righold FS1 \" + me);\n                        return 0;\n                    }\n                    holdT.restart();\n                } else {\n                    holdT.stop();\n                    if (guard) {\n                        guard = false;\n                        tunerT.stop();\n                        var el = Date.now() - guardT, lab = labels[1];\n                        if (!guardDone && el >= 150 && el < 900) {\n                            up(1);\n                            console.warn(\"VNFS righold FS1 troca \" + el + \" ms\");\n                        } else\n                            console.warn(\"VNFS righold FS1 sem troca \" + el + \" ms\");\n                        guardDone = false;\n                    }\n                }\n                return v;\n            }\n        }\n"
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     "            target: PropertyTarget { path: \"/Engine/RedirCtrl/RawFootswitches/FS1\" }\n            property bool vnDown: target && target.prop && target.prop.translator ? target.prop.translator.state : false\n            onVnDownChanged: if (!vnDown) isPressed = false } }\n"
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     "        valueTransform: QtObject {\n            property bool phys: false\n            property var labels: []\n            property bool guard: false\n            property bool guardDone: false\n            property double guardT: 0\n            property Timer tunerT: Timer { interval: 1000 }\n            function rigHoldOn() {\n                try {\n                    return App.isFileExist(\"/media/az01-internal/Evil/mx5mod_rig_hold\");\n                } catch (e) {\n                    return false;\n                }\n            }\n            function str(path) {\n                var p = App.getProperty(path);\n                return p && p.translator ? String(p.translator.string || \"\") : \"\";\n            }\n            function rawDown(i) {\n                var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + i);\n                return p && p.translator ? !!p.translator.state : false;\n            }\n            property Timer holdT: Timer { interval: 700 }\n            property Timer goT: Timer { interval: 250 }\n            function txt(i) {\n                var p = App.getProperty(\"/Engine/RedirCtrl/ButtonText\" + i);\n                return p && p.translator ? String(p.translator.string || \"\").toLowerCase() : \"\";\n            }\n            property int tapFs: 0\n            property Timer tapT: Timer { interval: 40 }\n            function up(i) {\n                // toque completo: pisa, espera 40 ms e solta (pisa+solta no mesmo instante nao aciona;\n                // testado pela Bridge: com 50 ms de intervalo troca o rig)\n                var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + i);\n                if (p && p.translator) {\n                    tapFs = i;\n                    p.translator.state = true;\n                    tapT.restart();\n                }\n            }\n            Component.onCompleted: {\n                holdT.triggered.connect(function () {\n                    var fs = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS2\");\n                    if (guard || !phys || !fs || !fs.translator || fs.translator.state)\n                        return;\n                    // desfaz o toque do On Press antes de abrir a tela de segurar\n                    var me = labels[2], other = 0;\n                    if (me === \"prev rig\" || me === \"next rig\")\n                        for (var i = 1; i <= 3; i++)\n                            if (labels[i] === (me === \"prev rig\" ? \"next rig\" : \"prev rig\")) other = i;\n                    up(other > 0 ? other : 2);\n                    console.warn(\"VNFS hold FS2 desfaz \" + me + \" via FS\" + (other > 0 ? other : 2));\n                    goT.restart();\n                });\n                tunerT.triggered.connect(function () {\n                    if (!guard || !phys)\n                        return;\n                    guardDone = true;\n                    var t = App.getProperty(\"/Engine/RedirCtrl/SelectLooperMode\");\n                    if (t && t.translator) t.translator.state = true;\n                    console.warn(\"VNFS righold segurar FS2 SelectLooperMode\");\n                });\n                tapT.triggered.connect(function () {\n                    var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + tapFs);\n                    if (p && p.translator) p.translator.state = false;\n                });\n                goT.triggered.connect(function () {\n                    var h = App.getProperty(\"/Engine/RedirCtrl/SelectLooperMode\");\n                    if (h && h.translator) h.translator.state = true;\n                });\n            }\n            function transformValue(v) {\n                phys = v > 0.5;\n                if (phys) {\n                    labels = [\"\", txt(1), txt(2), txt(3)];\n                    var me = labels[2];\n                    guard = (me === \"prev rig\" || me === \"next rig\") && str(\"/Engine/RedirCtrl/BoardMode\") === \"Hybrid\" &&\n                            !rawDown(1) && !rawDown(3) && rigHoldOn();\n                    if (guard) {\n                        // RIG HOLD: o motor nao ve a pisada; decide na soltura\n                        guardDone = false;\n                        guardT = Date.now();\n                        tunerT.restart();\n                        console.warn(\"VNFS righold FS2 \" + me);\n                        return 0;\n                    }\n                    holdT.restart();\n                } else {\n                    holdT.stop();\n                    if (guard) {\n                        guard = false;\n                        tunerT.stop();\n                        var el = Date.now() - guardT, lab = labels[2];\n                        if (!guardDone && el >= 150 && el < 900) {\n                            up(2);\n                            console.warn(\"VNFS righold FS2 troca \" + el + \" ms\");\n                        } else\n                            console.warn(\"VNFS righold FS2 sem troca \" + el + \" ms\");\n                        guardDone = false;\n                    }\n                }\n                return v;\n            }\n        }\n"
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     "            target: PropertyTarget { path: \"/Engine/RedirCtrl/RawFootswitches/FS2\" }\n            property bool vnDown: target && target.prop && target.prop.translator ? target.prop.translator.state : false\n            onVnDownChanged: if (!vnDown) isPressed = false } }\n"
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     "        valueTransform: QtObject {\n            property bool phys: false\n            property var labels: []\n            property bool guard: false\n            property bool guardDone: false\n            property double guardT: 0\n            property Timer tunerT: Timer { interval: 1000 }\n            function rigHoldOn() {\n                try {\n                    return App.isFileExist(\"/media/az01-internal/Evil/mx5mod_rig_hold\");\n                } catch (e) {\n                    return false;\n                }\n            }\n            function str(path) {\n                var p = App.getProperty(path);\n                return p && p.translator ? String(p.translator.string || \"\") : \"\";\n            }\n            function rawDown(i) {\n                var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + i);\n                return p && p.translator ? !!p.translator.state : false;\n            }\n            property Timer holdT: Timer { interval: 700 }\n            property Timer goT: Timer { interval: 250 }\n            function txt(i) {\n                var p = App.getProperty(\"/Engine/RedirCtrl/ButtonText\" + i);\n                return p && p.translator ? String(p.translator.string || \"\").toLowerCase() : \"\";\n            }\n            property int tapFs: 0\n            property Timer tapT: Timer { interval: 40 }\n            function up(i) {\n                // toque completo: pisa, espera 40 ms e solta (pisa+solta no mesmo instante nao aciona;\n                // testado pela Bridge: com 50 ms de intervalo troca o rig)\n                var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + i);\n                if (p && p.translator) {\n                    tapFs = i;\n                    p.translator.state = true;\n                    tapT.restart();\n                }\n            }\n            Component.onCompleted: {\n                holdT.triggered.connect(function () {\n                    var fs = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS3\");\n                    if (guard || !phys || !fs || !fs.translator || fs.translator.state)\n                        return;\n                    // desfaz o toque do On Press antes de abrir a tela de segurar\n                    var me = labels[3], other = 0;\n                    if (me === \"prev rig\" || me === \"next rig\")\n                        for (var i = 1; i <= 3; i++)\n                            if (labels[i] === (me === \"prev rig\" ? \"next rig\" : \"prev rig\")) other = i;\n                    up(other > 0 ? other : 3);\n                    console.warn(\"VNFS hold FS3 desfaz \" + me + \" via FS\" + (other > 0 ? other : 3));\n                    goT.restart();\n                });\n                tunerT.triggered.connect(function () {\n                    if (!guard || !phys)\n                        return;\n                    guardDone = true;\n                    var t = App.getProperty(\"/Engine/RedirCtrl/AccessTuner\");\n                    if (t && t.translator) t.translator.state = true;\n                    console.warn(\"VNFS righold segurar FS3 AccessTuner\");\n                });\n                tapT.triggered.connect(function () {\n                    var p = App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS\" + tapFs);\n                    if (p && p.translator) p.translator.state = false;\n                });\n                goT.triggered.connect(function () {\n                    var h = App.getProperty(\"/Engine/RedirCtrl/AccessTuner\");\n                    if (h && h.translator) h.translator.state = true;\n                });\n            }\n            function transformValue(v) {\n                phys = v > 0.5;\n                if (phys) {\n                    labels = [\"\", txt(1), txt(2), txt(3)];\n                    var me = labels[3];\n                    guard = (me === \"prev rig\" || me === \"next rig\") && str(\"/Engine/RedirCtrl/BoardMode\") === \"Hybrid\" &&\n                            !rawDown(1) && !rawDown(2) && rigHoldOn();\n                    if (guard) {\n                        // RIG HOLD: o motor nao ve a pisada; decide na soltura\n                        guardDone = false;\n                        guardT = Date.now();\n                        tunerT.restart();\n                        console.warn(\"VNFS righold FS3 \" + me);\n                        return 0;\n                    }\n                    holdT.restart();\n                } else {\n                    holdT.stop();\n                    if (guard) {\n                        guard = false;\n                        tunerT.stop();\n                        var el = Date.now() - guardT, lab = labels[3];\n                        if (!guardDone && el >= 150 && el < 900) {\n                            up(3);\n                            console.warn(\"VNFS righold FS3 troca \" + el + \" ms\");\n                        } else\n                            console.warn(\"VNFS righold FS3 sem troca \" + el + \" ms\");\n                        guardDone = false;\n                    }\n                }\n                return v;\n            }\n        }\n"
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     "            target: PropertyTarget { path: \"/Engine/RedirCtrl/RawFootswitches/FS3\" }\n            property bool vnDown: target && target.prop && target.prop.translator ? target.prop.translator.state : false\n            onVnDownChanged: if (!vnDown) isPressed = false } }\n"
+    ],
+    [
+     "=",
+     88
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Assignments/HG04_Control_Surface_MIDI_1_Device.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c225791f897eee2b14477a08fa363e7139855a34",
+   "tipo": "edicao",
+   "base_sha1": "c4668df0a9ce20eecb1707adf84b43dc871d3071",
+   "base_modo": 33188,
+   "linhas": [
+    [
+     "+",
+     "// MX5 VENENO | @JOHNSTARCZ (Starcz), 2026 | github.com/pagueobaixista-afk/headrush-mx5-veneno\n"
+    ],
+    [
+     "=",
+     185
+    ],
+    [
+     "+",
+     "\n\t// =========================================================================\n\t//   Aciona footswitches na descida do pe (padrao: DESLIGADO).\n\t//   Zero polling de audio/pedal em repouso (somente bindings reativos nos\n\t//   footswitches + leitura de flags a cada 2 s). Somente ASCII puro + LF.\n\t//\n\t// Flags oficiais VENENO em /media/az01-internal/Evil/ (ou usb_mnt/NAM/):\n\t//   mx5mod_onpress_fs12 | vn_onpress_fs12.txt : FS1 e FS2 na descida (FS3 mantem Hold nativo)\n\t//   mx5mod_onpress      | vn_onpress_on.txt   : FS1, FS2 e FS3 na descida\n\t//   (sem flag = OFF: comportamento original de fabrica preservado)\n\t// =========================================================================\n\tproperty double vnBootMs: Date.now()\n\tproperty bool vnInitDone: false\n\tproperty bool vnFsOnPressOn: false\n\tproperty string vnFsOnPressMode: \"off\"\n\tproperty bool vnFsKeep3: false\n\tproperty int vnFsPendingMask: 0\n\tproperty bool vnFsComboLock: false\n\tproperty int vnFsFireCount: 0\n\tproperty string vnLogBuf: \"\"\n\tproperty int vnLogLines: 0\n\tproperty string vnLastStateSnap: \"\"\n\n\t// Bindings reativos para deteccao instantanea (0ms) de Footswitch Down\n\tproperty var vnPropFs1: App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS1\")\n\tproperty var vnPropFs2: App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS2\")\n\tproperty var vnPropFs3: App.getProperty(\"/Engine/RedirCtrl/RawFootswitches/FS3\")\n\tproperty bool vnFs1Down: vnPropFs1 && vnPropFs1.translator ? vnPropFs1.translator.state : false\n\tproperty bool vnFs2Down: vnPropFs2 && vnPropFs2.translator ? vnPropFs2.translator.state : false\n\tproperty bool vnFs3Down: vnPropFs3 && vnPropFs3.translator ? vnPropFs3.translator.state : false\n\n\tonVnFs1DownChanged: { device.vnOnFsEdge(1, vnFs1Down); }\n\tonVnFs2DownChanged: { device.vnOnFsEdge(2, vnFs2Down); }\n\tonVnFs3DownChanged: { device.vnOnFsEdge(3, vnFs3Down); }\n\n\t// Pulso curto de 15ms para disparar na descida sem atingir o limiar de Hold (~450ms)\n\tproperty Timer vnFsReleaseTimer: Timer {\n\t\tinterval: 15\n\t\trepeat: false\n\t\trunning: false\n\t\tonTriggered: device.vnFsOnPressRelease()\n\t}\n\n\t// Leitura leve de configuracao (a cada 2 s; 0% CPU em repouso)\n\tproperty Timer vnCfgTimer: Timer {\n\t\tinterval: 2000\n\t\trepeat: true\n\t\trunning: true\n\t\tonTriggered: device.vnCfgTick()\n\t}\n\n\tfunction vnTr(path)\n\t{\n\t\ttry {\n\t\t\tvar p = App.getProperty(path);\n\t\t\treturn (p && p.translator) ? p.translator : null;\n\t\t} catch (e) {\n\t\t\treturn null;\n\t\t}\n\t}\n\n\tfunction vnHasFile(name)\n\t{\n\t\ttry {\n\t\t\treturn App.isFileExist(\"/media/az01-internal/Evil/\" + name) ||\n\t\t\t       App.isFileExist(\"/media/az01-internal/Evil/usb_mnt/NAM/\" + name);\n\t\t} catch (e) {\n\t\t\treturn false;\n\t\t}\n\t}\n\n\tfunction vnLog(msg)\n\t{\n\t\tvar ts = Math.round((Date.now() - vnBootMs) / 100) / 10;\n\t\tvar line = ts + \"s [VN] \" + msg;\n\t\tconsole.warn(\"MX5VenenoOnPress: \" + line);\n\t\tvnLogBuf += line + \"\\n\";\n\t\tvnLogLines++;\n\t\tif (vnLogLines > 60) {\n\t\t\tvar idx = vnLogBuf.indexOf(\"\\n\");\n\t\t\tif (idx >= 0) {\n\t\t\t\tvnLogBuf = vnLogBuf.substr(idx + 1);\n\t\t\t\tvnLogLines--;\n\t\t\t}\n\t\t}\n\t\ttry { App.writeToFile(vnLogBuf, \"/tmp/mx5_vn_onpress.log\"); } catch (e) { }\n\t}\n\n\tfunction vnWriteState()\n\t{\n\t\tvar snap = \"mod=MX5_VENENO_v11\\n\" +\n\t\t           \"ready=1\\n\" +\n\t\t           \"onpress_mode=\" + vnFsOnPressMode + \"\\n\" +\n\t\t           \"onpress_en=\" + (vnFsOnPressOn ? 1 : 0) + \"\\n\" +\n\t\t           \"onpress_keep=\" + (vnFsKeep3 ? \"3\" : \"\") + \"\\n\" +\n\t\t           \"onpress_fires=\" + vnFsFireCount + \"\\n\";\n\t\tif (snap !== vnLastStateSnap) {\n\t\t\tvnLastStateSnap = snap;\n\t\t\ttry { App.writeToFile(snap, \"/tmp/mx5_vn_onpress_state.txt\"); } catch (e) { }\n\t\t}\n\t}\n\n\tfunction vnRefreshConfig()\n\t{\n\t\tvar opAll = vnHasFile(\"mx5mod_onpress\") || vnHasFile(\"vn_onpress_on.txt\");\n\t\tvar opFs12 = vnHasFile(\"mx5mod_onpress_fs12\") || vnHasFile(\"vn_onpress_fs12.txt\");\n\t\tif (opFs12) {\n\t\t\tvnFsOnPressOn = true;\n\t\t\tvnFsKeep3 = true;\n\t\t\tvnFsOnPressMode = \"fs12\";\n\t\t} else if (opAll) {\n\t\t\tvnFsOnPressOn = true;\n\t\t\tvnFsKeep3 = false;\n\t\t\tvnFsOnPressMode = \"all\";\n\t\t} else {\n\t\t\tvnFsOnPressOn = false;\n\t\t\tvnFsKeep3 = false;\n\t\t\tvnFsOnPressMode = \"off\";\n\t\t}\n\t}\n\n\tfunction vnCfgTick()\n\t{\n\t\tif (device.isInitializing)\n\t\t\treturn;\n\t\tif (Date.now() - vnBootMs < 3500)\n\t\t\treturn;\n\t\tvnRefreshConfig();\n\t\tif (!vnInitDone) {\n\t\t\tvnInitDone = true;\n\t\t\tvnLog(\"init MX5 VENENO On Press mode=\" + vnFsOnPressMode);\n\t\t}\n\t\tvnWriteState();\n\t}\n\n\tfunction vnFsIsPlayMode(bm)\n\t{\n\t\treturn (bm === \"Stomp\" || bm === \"Rig\" || bm === \"Hybrid\" || bm === \"Set\" || bm === \"SetRig\");\n\t}\n\n\tfunction vnFsDownCount()\n\t{\n\t\treturn (vnFs1Down ? 1 : 0) + (vnFs2Down ? 1 : 0) + (vnFs3Down ? 1 : 0);\n\t}\n\n\tfunction vnOnFsEdge(idx, isDown)\n\t{\n\t\tif (!isDown) {\n\t\t\tif (vnFsComboLock && vnFsDownCount() === 0)\n\t\t\t\tvnFsComboLock = false;\n\t\t\treturn;\n\t\t}\n\t\tif (device.isInitializing || !vnFsOnPressOn)\n\t\t\treturn;\n\t\tif (Date.now() - vnBootMs < 3500)\n\t\t\treturn;\n\t\tif (vnFsDownCount() > 1) {\n\t\t\tvnFsComboLock = true;\n\t\t\tvnFsPendingMask = 0;\n\t\t\tvnFsReleaseTimer.stop();\n\t\t\tvnLog(\"combo detected -> native\");\n\t\t\treturn;\n\t\t}\n\t\tif (vnFsComboLock)\n\t\t\treturn;\n\t\tif (idx === 3 && vnFsKeep3)\n\t\t\treturn;\n\t\tvar bmT = vnTr(\"/Engine/RedirCtrl/BoardMode\");\n\t\tvar bm = bmT ? String(bmT.string || \"\") : \"\";\n\t\tif (!vnFsIsPlayMode(bm))\n\t\t\treturn;\n\t\tvnFsPendingMask = vnFsPendingMask | (1 << idx);\n\t\tvnFsReleaseTimer.restart();\n\t}\n\n\tfunction vnFsOnPressRelease()\n\t{\n\t\tif (vnFsComboLock || vnFsDownCount() > 1) {\n\t\t\tvnFsPendingMask = 0;\n\t\t\treturn;\n\t\t}\n\t\tvar mask = vnFsPendingMask;\n\t\tvnFsPendingMask = 0;\n\t\tfor (var k = 1; k <= 3; k++) {\n\t\t\tif ((mask & (1 << k)) !== 0) {\n\t\t\t\tvar t = vnTr(\"/Engine/RedirCtrl/RawFootswitches/FS\" + k);\n\t\t\t\tif (t && t.state) {\n\t\t\t\t\tt.state = false;\n\t\t\t\t\tvnFsFireCount++;\n\t\t\t\t\tvnLog(\"onpress FS\" + k + \" (\" + vnFsOnPressMode + \")\");\n\t\t\t\t\tvnWriteState();\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n"
+    ],
+    [
+     "=",
+     1
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Assignments/f_midi_Assignments.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "799d81cc97b90caaf52abb365b1d9eb574f876c5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Assignments/f_midi_Assignments.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Assignments/f_midi_Device.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a5bdedf372d8e8a98d99bf3fe8989db0737b8661",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Assignments/f_midi_Device.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Evil",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "054a50db99469d0a9713225d1a135799a603f71c",
+   "tipo": "binario",
+   "base_sha1": "b0f459e02f04e376e80acd209526f8e763ea6148",
+   "fonte": "evil.bin"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/90test.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "eedfa852951ab6373c2ba4aa7285daab56de61b6",
+   "tipo": "edicao",
+   "base_sha1": "0f0b615d259247b0427de1ede62cb55ac466d0e0",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     16
+    ],
+    [
+     "+",
+     "# MX5 VENENO v13.6: gancho de teste de fabrica desativado (enviava MAC/IP para um endereco interno do fabricante).\nexit 0\n"
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/Bdv3V2.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "265338d0d0a1798ca2f0f2e876971470a8f4aab7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/Bdv3V2.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/Io.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6cc1bf5d0291c2e1a62a7f076358d4e7895e0858",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/Io.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/MX5_VENENO_MANUAL_EN.html",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c0635567581f63cf7c2e557a1d8146797bd7b62e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/MX5_VENENO_MANUAL_EN.html"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/MX5_VENENO_MANUAL_EN.txt",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "314f80e0b2f8c3c98104759e628b82472f6ba952",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/MX5_VENENO_MANUAL_EN.txt"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/MX5_VENENO_MANUAL_PT.html",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1f908e0a15d6d81a31c832ff5cc47dabd6c2cdda",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/MX5_VENENO_MANUAL_PT.html"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/MX5_VENENO_MANUAL_PT.txt",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5bffb9d55e2d027c893bee8f803f831713fbb53f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/MX5_VENENO_MANUAL_PT.txt"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/OnPress.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "0f9edcad54aa40848e66c8c98bd2b7077c8a56dc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/OnPress.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/Ui.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "91c9920d0c3081f4a7c04b5088d81166c8654679",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/Ui.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnAO900.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4955d45e34f0c5148bd24b6c8036a2e86ef314eb",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnAO900.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnAnalogMod.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "89e435d7c4645ccb496cef91d9302cb454714d50",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnAnalogMod.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnApex.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "57373bc51f4dc5d30482f7bb263b1fc4763fb04e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnApex.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnBDist.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2e768c53c23f0a82d76bddba696923dcc3c409ed",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnBDist.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnBassEQ.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "22f24a04a46a08cac9be621a83ee1c186fdd0d99",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnBassEQ.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnBigMuff.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "38b2df88c3a78fb45018243e6f6d71ee5510747d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnBigMuff.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnBoo.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "de1082e8fbcb0b1279c364fcf23390192880d391",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnBoo.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnCalQ.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2d01e1a05dcfc406e9130551092e2c98c475da1e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnCalQ.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnChorusPro.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c49779f349fa1e7a1eca8f1d7bf013c30638e90f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnChorusPro.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnComp.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7311a7b580b7bd2ab95036561af14276a247f859",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnComp.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnCoreDrive.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "10ac4d4b63b6cdf9602f6e56f444d0f5f57bab89",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnCoreDrive.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnCores.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8f8427b32a2d00642dc62b3e4156afd44b8acbc4",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnCores.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnDelay.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1bde8cae51bf88c880060db835bc0b2f2b87d55f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnDelay.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnDesliga.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "55e024de735a27cd035dcffa252006ebe4e9455d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnDesliga.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnDrop.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "df062b58ff2a7811b9e5eaa687d3e00d17cad0ed",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnDrop.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnDropSnap.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "eaf87830d38d14e5c8257744bba8a6a66470a91d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnDropSnap.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnFooterButton.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5c173a5317cdf791e7941bbbf31d015eecca3684",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnFooterButton.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnFunk.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "bbfb195334ae81cfa5de1376d06334b09bc8e052",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnFunk.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnHeavy.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "29def03e515e6ae3a63c073c36d48f2f56cf7ca1",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnHeavy.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnIoMeterButton.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6cc1bf5d0291c2e1a62a7f076358d4e7895e0858",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnIoMeterButton.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnIoMeterSettings.js",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b0932da44c3fe54ee1cbf3baf8056a4e1455dd21",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnIoMeterSettings.js"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnIoMeters.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e8d77c63a78aaa1f1c7b038f96d076843b8cf84f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnIoMeters.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnLite.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a81ea83b28ef34d9777fc93899c6fb7509c6938f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnLite.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnMeterStrip.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a0a2397c2041fb8fd02b276f294ce1248be2d0b3",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnMeterStrip.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnNam.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "24d276a8d805580531c3f14d281f755a6d16dbed",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnNam.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnPanel.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9dd292c3b134aa5b835516ec58f845c66213dc5d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnPanel.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnParaEQ.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "0013a53637fde01bdce0251d1d9f742ae6e2bfa2",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnParaEQ.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnRigStatus.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4011de0fbc762daddaba99672d0310fc2b0402f7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnRigStatus.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnRigStatusSettings.js",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "03f4bbd0425d2b4a769dc172bd52db62e22b5477",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnRigStatusSettings.js"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnStarcz.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "246af966df5306789b1efcfb7e040ee5b7244117",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnStarcz.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnSubOct.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4bc6fd686ab62effed28f41d9cf3bf0584df297f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnSubOct.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnSynth.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "40c86c2e4061a3cac10abc4fc0001b004de801ff",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnSynth.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnTS.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fb3b6e4f6519e4de81ed3a85ffb7106beac7d782",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnTS.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnTuner.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7ccec81e0dc4aafeed0021e4d18a2508fa4eb8b2",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnTuner.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnTynder.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "26b2080b0ae457bcbafd32a6bee13d41b7acfc1e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnTynder.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnVerb.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "98220d9e846f8b69938bdae69d3bcb7ea06035fc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnVerb.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/VnVintage.qml",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "dbbd6154b63dddcada37f145223d788fb57be0c6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/VnVintage.qml"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/b7000vx_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "33ef4a278d6449f3930db9a1d83a6fc646fac83f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/b7000vx_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/bdv3_cores.js",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "00d27faaeb064995d4201fdf05d36994fc2561ed",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/bdv3_cores.js"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/bdv3_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "45a809e65c8e21f014cf8ea7d553b37ffa749f71",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/bdv3_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/bdv3_v3c_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "44924146617375ac8d81931d32f7894d42ad1f6e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/bdv3_v3c_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas",
+   "tipo": "pasta",
+   "modo": 16877,
+   "uid": 0,
+   "gid": 0
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/8-Bit Crush.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ad2ced7d59d362075265e202a4c62b5e1cfe0821",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/8-Bit Crush.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/AIR Delay.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f70b17656203eeeecf3b46c3187e71fdcdec7334",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/AIR Delay.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/AIR Filter.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "eba2c741ac7e7ffa922493826dae3d0b9e399ca0",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/AIR Filter.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/AIR Flanger.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "756446f35ad791907b22e177c38b9798dfcfb856",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/AIR Flanger.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/AIR Reverb.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "81c3b7615a2282898fa8c36c76aeba2ae19993c2",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/AIR Reverb.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/AIR Vibrato.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "81250882cfb7f42ce02b09cbd04b96077b69e437",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/AIR Vibrato.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Acoust Sim.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "88c687b63d9bbf0b4f4ade180d499ad7b18d3691",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Acoust Sim.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Acoustic Pre.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4e90f0e791a5e6341aa7fdeaba92dc2eb3eeef10",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Acoustic Pre.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Ambi Verb.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9bebb57eccc64ed95199fdadcca2596c957099c6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Ambi Verb.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp",
+   "tipo": "pasta",
+   "modo": 16877,
+   "uid": 0,
+   "gid": 0
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "425f58d01d9e801282ad1f797df8b298dead1024",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch1.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4fb19a7e421de42134d21492f86818b265488691",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch1.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch12.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d7f7ff13c0b83577baab1413fc92a5f0ee75ed35",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch12.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f671db7acaadb5da1ef11b319625635b98a2e4f1",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch22.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "164dd34ec47a3a561250fa41e9d1d50699ddbac3",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/05 Tangerine 30 Ch22.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Clean.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "624d41e1c04e21247a3608c9bc8a09c0d1feb418",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Clean.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Clean2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "615f2a9154c54781c1cc1244bc396fc3cb63203f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Clean2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Crunch.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e5fe264a7a130c6122eef9efcd2ad261a4108602",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Crunch.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Crunch2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6dafcfae410a9b9240039d862d4e9afee02447da",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Crunch2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Hi-Lead.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "07805de93a3e3c86e7d2ca77a69a81d2222508fe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Hi-Lead.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Hi-Lead2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c1e3ec148db89cb460f6116cde18401a01cdb867",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Hi-Lead2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Lo-Lead.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2484e89b5e4818fe0a2d5e73d2f1de0ce682cd16",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Lo-Lead.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/11 EPB II Lo-Lead2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8b84992c03f173cb92747f9b5a960c1dc1887286",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/11 EPB II Lo-Lead2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/17 Elf.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "26ddc63b4a2aabb099f0b09c9833da7701f18dd4",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/17 Elf.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/17 Elf2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "26ddc63b4a2aabb099f0b09c9833da7701f18dd4",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/17 Elf2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Deluxe Gain Mod.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "27bae64a0cf4468565c1330ff807c35bf0a79240",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Deluxe Gain Mod.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Deluxe Gain Mod2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6dc07e0b0034e6aa5dee17af207fcba8d46de3b2",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Deluxe Gain Mod2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Tweed Bass.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e2e9d6f4e5fba944573757af49640d1d44ee460d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Tweed Bass.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Tweed Bass2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "80254dc929236c59eca9bd0990121fa06d770e49",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Tweed Bass2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Tweed Deluxe.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7e1b0713bd84bab63faa259165d836d91f26731b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Tweed Deluxe.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Tweed Deluxe2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e5d7298eda0fb6604a8b817a240c9a6864526732",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Tweed Deluxe2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Tweed Prince.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9dc59e6fddaa03b032c1d9bebbf7f435e1a18fb2",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Tweed Prince.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/59 Tweed Prince2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "28a8df98010a0fe7c99164325b1dfd121869c9fc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/59 Tweed Prince2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/64 Black Lux Norm.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3349875a664d538877d770f457cbad1947d0235b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/64 Black Lux Norm.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/64 Black Lux Norm2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fd5b3eec36415925bf2dd9e6ae582cc4966b3bb5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/64 Black Lux Norm2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/64 Black Lux Vib.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2bdbb40359c760f7ea1e01bc3b96e45e061c1184",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/64 Black Lux Vib.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/64 Black Lux Vib2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9250ce7a265a9cf48f4192bb21fe4165cfc54fe5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/64 Black Lux Vib2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/64 Black Vib.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e41507758c4e2d068fa30e5a703499895c1ecb00",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/64 Black Vib.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/64 Black Vib2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5ac009bc65da7b261c4959fd55d74b822e9389d8",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/64 Black Vib2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black Mini.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "30cc72199d0244826562cf8bc7253c6c563f4d6b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black Mini.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black Mini2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ef30f64d8df4de0a69e4c2da3750db9ba941086a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black Mini2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black Prince Rev.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "517c3d9a91e6db5e6b6c4f20d51ca187f726d5a7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black Prince Rev.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black Prince Rev2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "48e2f70efebf5672b3d2bc616d20e762811d26e0",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black Prince Rev2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black Prince.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "995e7a749501bbdc5ff38ccde8454e736a7512ec",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black Prince.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black Prince2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "cfce8a6236baf38c5d022948b6c9a9c9f974c5e0",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black Prince2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black SR.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a9563a1810773cc2668e865ebde608bb8cb7cdab",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black SR.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 Black SR2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "290fc507608f6768d6efc83b718ec99f190f2547",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 Black SR2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 J45.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e28d955150b62d1c929e5e09f058ebdbd9cfc60d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 J45.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/65 J452.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1ba009f123d75360ffb831a83124530e99182a54",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/65 J452.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost Mod.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2b72e614f7aef7e0538b0278eb3076cfb2345a19",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost Mod.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost Mod2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "abe6c463116f555121b41038852725eea676face",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost Mod2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b1b22288b5770d9cef79c39958ac46d5be889cc9",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3e502473003640194b5a48c39112af0ba97f57cb",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/66 AC Hi Boost2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/66 Flip Bass.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d612cd897297adde961fa5fa51d70171cf43d3b5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/66 Flip Bass.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/66 Flip Bass2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "913369a1fadc46544e2fca3d802bf7d82370b630",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/66 Flip Bass2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/67 Black Duo.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c4af371fcf4dfac1d2676f8acf31c89d7010d45d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/67 Black Duo.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/67 Black Duo2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5ab41cfb34ab86f5176e61b0328f126fe32e0b94",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/67 Black Duo2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/67 Black Shimmer.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9a34081f069b7f89df4b396ebf0f2a217a6bc0c7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/67 Black Shimmer.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/67 Black Shimmer2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f0b4f55a29163aa4a3ba1cff18fca3c6762ddf14",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/67 Black Shimmer2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/67 Plexiglas Vari.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2eb363d461135ff80a8625d18314513bb65b159e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/67 Plexiglas Vari.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/67 Plexiglas Vari2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "72397abd69f878da89f553d0017290a0423c80eb",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/67 Plexiglas Vari2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/68 Plexi EL84 Mod.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d94d35a617642a7899d6a128f34f130def94ff0e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/68 Plexi EL84 Mod.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/68 Plexi EL84 Mod2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "507fc04b6217881efa55c273c77cac897e97aaaa",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/68 Plexi EL84 Mod2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/68 Plexiglas 50W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d94d35a617642a7899d6a128f34f130def94ff0e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/68 Plexiglas 50W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/68 Plexiglas 50W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "507fc04b6217881efa55c273c77cac897e97aaaa",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/68 Plexiglas 50W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/69 Blue Line Bass.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a10aaa905c82243a786988bc3f2f31dd7bab5725",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/69 Blue Line Bass.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/69 Blue Line Bass2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c06573e0385913f41b1833bf4a51c7b9cf124c45",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/69 Blue Line Bass2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/69 Blue Line Scoop.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2da2f70514f7e98eed2216ad4c089d967dc6f1ed",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/69 Blue Line Scoop.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/69 Blue Line Scoop2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "73c9ad96e810dbb4e4ff2a3e10d682383740b448",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/69 Blue Line Scoop2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/69 Plexiglas 100W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a477a965531ed49c616c9b035d6c57c2e7fd750d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/69 Plexiglas 100W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/69 Plexiglas 100W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d4fe203cb1dc35015b3f16724af8d7372d221065",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/69 Plexiglas 100W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 LEAD 800 Bright.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2b5ce53cb0697957da78b16d724774ee39e8ec7c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 LEAD 800 Bright.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 LEAD 800 Bright2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e599f7a403469439935c98f77fe83e90b32ae2f6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 LEAD 800 Bright2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 100W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2b5ce53cb0697957da78b16d724774ee39e8ec7c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 100W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 100W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7572b596ac782387d9460e4c1ed671aab6e26511",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 100W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 50W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2b5ce53cb0697957da78b16d724774ee39e8ec7c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 50W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 50W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e1aafcb2ec40c5bf01b922caee9563e6b9e96af5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 50W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 Bass Mod.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2b5ce53cb0697957da78b16d724774ee39e8ec7c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 Bass Mod.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 Bass Mod2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7572b596ac782387d9460e4c1ed671aab6e26511",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 Bass Mod2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 TS Mod.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "2b5ce53cb0697957da78b16d724774ee39e8ec7c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 TS Mod.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/82 Lead 800 TS Mod2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e1aafcb2ec40c5bf01b922caee9563e6b9e96af5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/82 Lead 800 TS Mod2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/83 400R.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "92b89536bceb7312694264c2030c4da3fc36e45a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/83 400R.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/83 400R2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "92b89536bceb7312694264c2030c4da3fc36e45a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/83 400R2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/84 J-120H.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ae6eb8027e3eda6effd12511461dc1bd8a8f6ffe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/84 J-120H.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/84 J-120H2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ae6eb8027e3eda6effd12511461dc1bd8a8f6ffe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/84 J-120H2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/85 M-2 Lead Cap Mod.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "384eaa98b21ffc01d9f4720bf527815a9a75c3ca",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/85 M-2 Lead Cap Mod.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/85 M-2 Lead Cap Mod2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8b0024ad6360549f791c61afc172d1f1e56dccbe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/85 M-2 Lead Cap Mod2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/85 M-2 Lead.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "384eaa98b21ffc01d9f4720bf527815a9a75c3ca",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/85 M-2 Lead.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/85 M-2 Lead2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6a811fbd0b472a1b23b539a90f4fd4429efec6ab",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/85 M-2 Lead2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Clean.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "499a993a2f4c49ad89dbee71897e25b4b7e2ce7e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Clean.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Clean2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "964a8e7da7c8e9331a1d22ee772fd85d19ba2b02",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Clean2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Crunch.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "06eaae840d1b7a2d9c3ad6ada6aeb9c71ef9f466",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Crunch.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Crunch2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c09a667a6e4f26c0bf1c807c94398b440f612291",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Crunch2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Drive.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "40591f1adc5272d145a29c3d0cce798324510fab",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Drive.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Drive2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e6ae79973009b620cc48f005a6205d7d422640d4",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Drive2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Ext Range.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "40591f1adc5272d145a29c3d0cce798324510fab",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Ext Range.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/89 SL-100 Ext Range2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e6ae79973009b620cc48f005a6205d7d422640d4",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/89 SL-100 Ext Range2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/92 Treadplate Modern.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fef6261dbcfa354239a99a95e1a6f0c351a657ed",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/92 Treadplate Modern.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/92 Treadplate Modern2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "610108f95d98c6bdb816331fa7f7beaab0a7ffbe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/92 Treadplate Modern2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/92 Treadplate Raw.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fef6261dbcfa354239a99a95e1a6f0c351a657ed",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/92 Treadplate Raw.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/92 Treadplate Raw2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "385cd635d225c34670f1b9182f8189784e123d69",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/92 Treadplate Raw2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/92 Treadplate Vintage.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4f553681b047503db5486fe2130a630e0ec34d2f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/92 Treadplate Vintage.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/92 Treadplate Vintage2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c008776c8702494517066b51cfad2e4a307595f0",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/92 Treadplate Vintage2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/93 MS30.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "68e5081b521fe140b87b9db603860a99fe168fd7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/93 MS30.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/93 MS302.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9c5d2ec9cb21a1ed4c815fddac9943b9a1ff798f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/93 MS302.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/97 RB-01b Blue.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "18f63ff996d0bbed5994a6bd2a154c3ef1734f96",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/97 RB-01b Blue.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/97 RB-01b Blue2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1a788bf89fa03ddfbadf0fa7aafecc4807405882",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/97 RB-01b Blue2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/97 RB-01b Green.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ed51c5d756ed99de1ab3a22ce52c75b8671276af",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/97 RB-01b Green.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/97 RB-01b Green2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b07beb72c5719c9bc57ff2db2feaccdf948add3d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/97 RB-01b Green2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/97 RB-01b Red.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "97912426c9a5ca547d318abdbc2b3f466d9c5eb9",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/97 RB-01b Red.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/97 RB-01b Red2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b87d642170e528b51aa4bd91332b58c6c8b18121",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/97 RB-01b Red2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/99 PV51 II Clean.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3eb5307ff3780daa49e6edb70ea933a0012970e2",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/99 PV51 II Clean.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/99 PV51 II Clean2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a74eabc3d485590147b7637d67e21b66372e9738",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/99 PV51 II Clean2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/99 PV51 II Crunch.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "84e3bbc946d6e53ed84bcb145155bb05d808b34b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/99 PV51 II Crunch.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/99 PV51 II Crunch2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "34bb543a483fb75861203bd41a632f5836fa6abe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/99 PV51 II Crunch2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/99 PV51 II Lead.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9cbedbc6f21d1ce4bd4e8c9ec2ce2f2ef7c08c04",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/99 PV51 II Lead.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/99 PV51 II Lead2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b37909c3275d49cfc7be3caa450341818b72109f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/99 PV51 II Lead2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Amp/AO900LAB.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c8b8050790f9074e89a3ddae5c6cdebfeb9016e6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Amp/AO900LAB.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Anxiety OD V2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ba6cfa3703ead37dbe2b6ec8d197ed0135bd4a76",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Anxiety OD V2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Anxiety OD.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "162ad07af2dec4e328d09742313ee805ff76913f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Anxiety OD.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Auto Swell.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "16cc034dc1827255bd0dc89b902bfceee5da8495",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Auto Swell.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/B Dist 7000.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4d380c1719cf191a3894e881f8082f136de388e8",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/B Dist 7000.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/B2 Drive.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ced2a6d28c6205de600a68fd2429840b4615afde",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/B2 Drive.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/BBD Delay.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f0bf73ff628fda0298d94a066804d15a5d34b35f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/BBD Delay.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Bass EQ.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8cf553f0de27cfa86b91382af9e3d40146da1614",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Bass EQ.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Black OP.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "bcd9dd68ff86ea1e2667980c55ad5f8da537624f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Black OP.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Black Wah.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7391f54384ebf90aeecec78d8c7a8fe8ac2c78a4",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Black Wah.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab",
+   "tipo": "pasta",
+   "modo": 16877,
+   "uid": 0,
+   "gid": 0
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "bd940dd1471e06bd6485bab91798641113bafbcf",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x12 Black Panel Lux.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "0da1127987db427e34de4165b41ac22c5d640151",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x12 Black Panel Lux.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x12 Black Panel Lux2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e11856afc0c5278763f9b9a05cc2641e6d34318f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x12 Black Panel Lux2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x12 Tweed Lux.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d64d03c03576ae336d29c628da9d1dcd494f4061",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x12 Tweed Lux.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x12 Tweed Lux2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "41c0e74d9c270c41761c2fbdc25d77e36adfe6aa",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x12 Tweed Lux2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x15 Open Back.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d98aad740f90d9e650363419ba8beb869761fba6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x15 Open Back.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x15 Open Back2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c13ea592d7de1afedcd7b1fb19334870c0dae4dc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x15 Open Back2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x8 Custom.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7ff0c75e0fa5f8821b3fdd049bff612160721340",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x8 Custom.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/1x8 Custom2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "0a212d560235db5e6ea1065a3713b4e6fdb50bf6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/1x8 Custom2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 AC Blue.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c86e8b375262619a186e37e552f5f99d0c64a8be",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 AC Blue.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 AC Blue2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "58e7917c896b07c1fc5f6988758ed7887ec4186e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 AC Blue2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 B30.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6e09d5cf34102b3c2db5cf777a27e873ec7c0b13",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 B30.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 B302.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a16a84223167122e30033ca45a37b5f5e815c24c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 B302.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 Black Panel Duo.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a6f6fa227c20885055e9375ea12589e16dd05224",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 Black Panel Duo.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 Black Panel Duo2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "bf31db274599d780a74260896230f4a4d0e09e48",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 Black Panel Duo2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 Silver Cone.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1d4b20bedb48f76b3a83f06eee83fc7fed2e67b9",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 Silver Cone.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/2x12 Silver Cone2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4526d0cea0ce13709af300992363e990692dbd0a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/2x12 Silver Cone2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x10 Black SR.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "bfb2c855d05cf5d19ef5452c71b7c2884a390488",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x10 Black SR.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x10 Black SR2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7b1d62b3abdcc5164e535533f4b70840097a7550",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x10 Black SR2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x10 Tweed Bass.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d7e5d9c0d0ec7d234a57117c5528f2642a3094dd",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x10 Tweed Bass.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x10 Tweed Bass2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b61a5d03d313f939316a9deeb0006f30cfb3b799",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x10 Tweed Bass2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 65W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7aad350b1d7b0a43a3ea80470cc0392b29704af7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 65W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 65W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5c5719e189ca8a209e256ff0fdb0e891f745a9ba",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 65W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 Classic 30W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3fd8933d64ce038be172a40f48aafc77e55ff91c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 Classic 30W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 Classic 30W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "df6d350904741a077259f56e7ac3ff6f6b2bab87",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 Classic 30W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 Green 20W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "129c57a34c4b0a4f467c8106fb6be758589a3566",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 Green 20W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 Green 20W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5437cccb8df3fc2fb73ff6134cdeabce3e1457f9",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 Green 20W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 Green 25W.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "76ec9042a5b4e14a2902d7ac5772cb38ee677e80",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 Green 25W.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/4x12 Green 25W2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "6e72b5de3578d85f581630cd6f59005c32fe7975",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/4x12 Green 25W2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/8x10 Blue Line.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "47e5f36c8844ce53dbe697454e2e9d16d9de3d1e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/8x10 Blue Line.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Cab/8x10 Blue Line2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8ec8440f4b906d515fe0415fa0135ebbf8af38fc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Cab/8x10 Blue Line2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Capo.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "0e53dffaaaad8ecf82290a5cdc5334b7985de3fa",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Capo.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Chord Wham.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "af57e39ff5f1bbf2756cd169098030aa76e1112f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Chord Wham.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Chorus.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1adcfdfaf496d01000bddd68dc607e4ed1eee70f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Chorus.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/D1 Dist.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b49af92214dfe7a39f7afe8e4c326d0e3b949bc1",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/D1 Dist.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/D250 Drive.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "18d5414340e06292aa0f4b49fca8feee4656240e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/D250 Drive.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/DC Distort.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d29a423aa1586118f203c2d8218ce94477d02b94",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/DC Distort.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Detune.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "02851efe88e3859af0326eb826ba18878ab99e89",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Detune.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/DeviceBack.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1c576f824f9282516644b9090413e9124c69df9f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/DeviceBack.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Dim Chorus.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8f795d923a2c73681608900bf9b1aee33b83a472",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Dim Chorus.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Drop Tune.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "26179c6dea231e85e111891ca6631779c7184744",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Drop Tune.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Dyn Delay.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ed92e849f59d62768c9e3cfdc5507ca0026b54ad",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Dyn Delay.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/DynIII Comp.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "cd0a20ea4420233c7005621d6e7f470f352569cb",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/DynIII Comp.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Eleven Reverb.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "cca917fdc6fd92c303b4e7b21c1e7b4cac64a228",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Eleven Reverb.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Env Filter.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "291d0ca3bce13ef8a8f2260bae2c476221d8abc5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Env Filter.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/FX-Loop.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "595725d001e39c23669252e79ec96acf9f7951c4",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/FX-Loop.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Feedback.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "39752ca61c7fb4e2cca5c174880a2b70c5cd8912",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Feedback.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Flanger.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9db4a847e1da87d4c084805c34de2b675f4bdd42",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Flanger.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Gate.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d426cae7663a11d7180a14e672efb5fc96316282",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Gate.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Glorious Drive.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "23a14bd125328bcd597952d6cfb99fb422439520",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Glorious Drive.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Graphic EQ.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "417049faa9e49d58dc45483fd930a8069cbf0768",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Graphic EQ.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Gray Comp.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3aaeb9f29095b45c103b2064c3b9547edc3cdf1b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Gray Comp.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Green JRC-OD.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "242d3187b6b32618925e337ee29538b0e78d0571",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Green JRC-OD.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Guitar Synth.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "16fc8c0b03d47ef0b6810292b172b406ca818d1a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Guitar Synth.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Harm.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d1bea7e6896df16c57b270c4e97c1151d339345a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Harm.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Hold.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f89cdffc3ca0f3d6d9081c03f4ab881483caae71",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Hold.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/IR (1024).png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d824d5f291f2da77e568bc79060597f1e97add4a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/IR (1024).png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/IR (1024)2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fe147aeb11dccd7066d5030495eedeeef342be89",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/IR (1024)2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/IR.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "29023c994cc89bc9bde360e021ee87f0ac9dd749",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/IR.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/IR2.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f06554bd6a106be3080b9db680ca7f1002aff6af",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/IR2.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/K Drive.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "07e0e857adb22e72fd833b0113e9c44ed0139c67",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/K Drive.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/MX Dist.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ff73fa0717b336ffbcfab6e5ce1497a705429630",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/MX Dist.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic",
+   "tipo": "pasta",
+   "modo": 16877,
+   "uid": 0,
+   "gid": 0
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Cond 414 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "57157b9ef812f83b5d2807a7706cf808f7267cef",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Cond 414 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Cond 414 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "16eb154c072320607f48c10c2ab4cb0041f882d6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Cond 414 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Cond 67 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4ce2ecc3426459aec8730f1746f9991843874996",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Cond 67 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Cond 67 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "896530ceae267d8adc494a8ee583de1eba18b93f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Cond 67 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Cond 87 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "334d7f7ea7d459028537c5a022ffe2f436e13fd7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Cond 87 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Cond 87 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ee0e9b7c7aa605ba9958929ec8900a4f0cf669d8",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Cond 87 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 12 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "105fbba852bfd4369d786320a9acd3e11c531dbc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 12 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 12 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d4df8b611bd9fc6863d03461589c48008bd2fe93",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 12 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 20 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8a1b757d72211fe987bfb78b8eba23d4c9ea1094",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 20 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 20 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4acecc69c9fb8faa2412c20e25a310aa80139aa7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 20 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 409 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d5b5d462bdb65cfe6dc787ea3f82708a2df6382b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 409 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 409 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1b162957616593fb6817d19f3c7c117297e23160",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 409 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 421 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "41db8bd91c53bc8da5dd254f0c4cce739c329f67",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 421 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 421 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9c46a9f30d5f87daa4a91fb3d4f3ed0b730c1473",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 421 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 57 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "737abab7071d040cce47df415dca477726ed637e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 57 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 57 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7113f636e43d44a26988a1a301f900e43ce3b8cb",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 57 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 7 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "745804b7f7fe081b1ff097134d6cd6b3d6c7e630",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 7 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Dyn 7 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f806a890c3f8f6780178e0bddc4cc6c0421430e7",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Dyn 7 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Ribbon 121 Off Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "323db9c3ae711a77647230ea0af88543d91ac833",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Ribbon 121 Off Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mic/Ribbon 121 On Axis.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "12bbfafd4c1c989afdb6355d81354ce0aa382d05",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mic/Ribbon 121 On Axis.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Mix.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "bc2f0e1b8ef57310bc5b44a8004986df28fe959f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Mix.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/More Wah.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1590eeedf63377a641cb73685fb63c4738981d03",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/More Wah.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Multi Chorus.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b2ccf99029e4f3eacf73829255dbb872a365daaa",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Multi Chorus.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Noise Filter.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8d1c75d7fa66587586d9571ef079db6880a3b994",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Noise Filter.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Oct Fuzz.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b43bc7650c0a559a8854e1f2b792072f233e9c0d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Oct Fuzz.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Octaves Up.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c72b24c1bdaafeef337fd9e2168d3fd0f2a13edf",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Octaves Up.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Octaves.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3af9f08491b34dd53328148f2a97d467f170e781",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Octaves.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Orange Phaser.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "c5b9acfcc29aabcba0a05439d0cab4461d760a4d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Orange Phaser.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Other.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8acc50bf2d6f743924cc0ed665fb4f0db9de5a65",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Other.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Panner.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4775643abcab753b66d41546d9799cbdb388d7fe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Panner.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Para EQ.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "834bac589bc82c0b519080245aae261ed5207791",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Para EQ.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Party Verb.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5c618c288d8705e5649a520921e2e745b3cce963",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Party Verb.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Pitch Delay.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f4632dab882cde61b4403ddcb3ad0be39c83e3dc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Pitch Delay.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Reso Delay.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e707f353a6fa64b2a6eedc282cbb4d36f84aa662",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Reso Delay.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Reverse Delay.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "10d1d9052c3218a14e972e5255d1e5e38687b94b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Reverse Delay.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Ring Mod.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "e84183147ae9be4d71b4919304b586591aa0b07d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Ring Mod.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Rotary.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "512fcddfc61bf331bfc4d6c051f84ee977ef4759",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Rotary.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Round Fuzz.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "54e2d5fb4138089011d1357b40ac3a42ca4b25df",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Round Fuzz.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/S1 Drive.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d07f77518e24e9dff0e535e9ed5d1b645d3a7239",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/S1 Drive.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Shimmer.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "15f3eb1263b665f56cab7953fe20754844741f15",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Shimmer.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Shine Wah.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "07791bfa9e0f86492ef57bcbf5700ee281c88b4d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Shine Wah.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Side Comp.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "80feba150d0a0bb19474a23963448f11f77883ff",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Side Comp.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Smart Harm.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "82d77a2bc048c0641d6caabe32357bb4c1fb208e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Smart Harm.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Spring Reverb.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "cfdc374fb767d35f03952a2673ceb061937adcd3",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Spring Reverb.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Stereo Doubler.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "116b30a1d3af9fa366016a70f98a4c0e01c07ba1",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Stereo Doubler.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Stone Phaser.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "54e90c8d80340f1906cdfe66c243dc45f81074a9",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Stone Phaser.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Sustain.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4b53fc05f732d85cf26a4cafeab42fb80d0ac62d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Sustain.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Tape Echo.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8506a3618b05b0b736c62f0af0d26b3eb31ac348",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Tape Echo.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Ten Freq EQ.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "68ffa66cba743b3d8f9fb1860ada5696b19a0c75",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Ten Freq EQ.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Time Warp.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "040ec8b25e84c4a93bb7542ef722900ceed2b694",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Time Warp.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Tremolo.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "257acb272bcec5568e83e5e937adaf3a333146be",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Tremolo.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Tri Fuzz.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9aafdd0b15c97bece322f27a2abe11f119cd7b95",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Tri Fuzz.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Tron Filter.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "67bc0b52484e8124c1f47ccc33c023d49a6adf0d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Tron Filter.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Tron Phaser.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "97661df1c480f21810ae13e34dca1bf6356b3ab5",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Tron Phaser.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Twelve String.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "50386d0450b15526ad85438b857d4ae24cda374d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Twelve String.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Vibe Phaser.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9eb07e1babc17de1b6b787365e408545932cdd2d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Vibe Phaser.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Vibrato.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "cb0992868680bc46f0c5d3776daf50fbec824e4c",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Vibrato.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Volume.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fdbf9015747d616c614e04247ae2f383d76faca1",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Volume.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/Wham.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "19955e099270503ad2fbb5ab19e0d8799e3107e9",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/Wham.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/White Bass Wah.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5334a8f2df1f459942f23ecc744b4422dd7dde9e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/White Bass Wah.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/White Boost.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3c5122b3788b69a5dc4d3c9d5fb83599cdb17c59",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/White Boost.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/capas/bloqueio.png",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3c5e536247c5a154937eb5c8e9ac88b72c123259",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/capas/bloqueio.png"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/desliga.jpg",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "4223586d704c9ae56aba2b2a0720c8d4dc046434",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/desliga.jpg"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/evil",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "f77e1669de014c64c01e075d9335c3bfb56431f5",
+   "tipo": "edicao",
+   "base_sha1": "63c8f1963295d9cf6d8ef6fe111dfd11c4c0f710",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     "# MX5 VENENO | @JOHNSTARCZ (Starcz), 2026 | github.com/pagueobaixista-afk/headrush-mx5-veneno\n"
+    ],
+    [
+     "=",
+     11
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     "\t### MX5 Bridge: Sicherung zurueckspielen (falls angefordert), Absturzzaehler, Neustart-Marker\n\t/usr/Evil/Scripts/mx5bridge-db.sh prestart\n\tmx5bStart=$(date +%s)\n\t### VENENO: liga o motor so no Evil (o env vale para esta linha; nam-off do Bridge parte sem ele)\n\tif /usr/Evil/Scripts/mx5bridge-db.sh nam; then\n\t\tsystemd-inhibit --what=handle-power-key env LD_PRELOAD=/usr/Evil/libnam_preload.so:/usr/Evil/Scripts/libtunerlow.so /usr/Evil/Evil\n\telse\n\t\tsystemd-inhibit --what=handle-power-key /usr/Evil/Evil\n\tfi\n"
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     "\t/usr/Evil/Scripts/mx5bridge-db.sh postexit $exitCode $mx5bStart\n\tif [ -e /tmp/mx5bridge/restart ]; then\n\t\trm -f /tmp/mx5bridge/restart\n\t\tsleep 2\n\t\tcontinue\n\tfi\n"
+    ],
+    [
+     "=",
+     54
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/gate60.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a6d453ce336915920bd508a1a1c46749660a724e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/gate60.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/libtunerlow.so",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1ad6a216624e3e75fa8c560a10a775cce6675203",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/libtunerlow.so"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mount_usb_img",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a1d11d30a444bfa52a5413e31da53774e80826ac",
+   "tipo": "edicao",
+   "base_sha1": "858ea4f02e9f7b3d7fd94248e94a29bbc539030b",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     "# MX5 VENENO - unofficial community mod by @JOHNSTARCZ (Starcz), 2026. Credito obrigatorio: github.com/pagueobaixista-afk/headrush-mx5-veneno\n"
+    ],
+    [
+     "=",
+     48
+    ],
+    [
+     "+",
+     "# NAM: ao remontar o drive (partida e saida da transferencia USB) numera modelos e sincroniza presets\n[ -x /usr/Evil/Scripts/nam-sync.sh ] && /usr/Evil/Scripts/nam-sync.sh transfer >>/tmp/nam_sync.log 2>&1 </dev/null\n"
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5-aplica",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fc50612bb4ce4078e73a17a00aca58a5ec2f440f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5-aplica"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5-lang-es.patch",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d68f144d2c25f9fb4e7a38280c0bb45d66f4edbc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5-lang-es.patch"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5-lang-es.sha1",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a18f95595d8a7201bafc2ef593267941d007d84f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5-lang-es.sha1"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5-lang-fr.patch",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "b848f493582b5fb0139c61b2266c32bc699d38a6",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5-lang-fr.patch"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5-lang-fr.sha1",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9b7e208e377c18f294928e5af5669721020b6c87",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5-lang-fr.sha1"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5-lang-pt.patch",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "ff2ee9496890ec558d6118d3e7ea9c988131cf82",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5-lang-pt.patch"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5-lang-pt.sha1",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1b3a19714136fa0cb0bc195aa7a368d94f757b4e",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5-lang-pt.sha1"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5bridge-db.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "195771b93e70865caa8c34c7302a8ee43d4b56bc",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5bridge-db.sh"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5bridge-diag.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d0b2db111e63c85ab7ec8ea979a9071aca006901",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5bridge-diag.sh"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5bridge-nam.txt",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "508908d63cdf7f8e6c5a4a5148c1a4366d69dcc3",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5bridge-nam.txt"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5bridge-sqlite3",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "de835699d712c564a69c135e7cbeefa132c5db2d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5bridge-sqlite3"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/mx5bridge-usb.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "fbcefc1c9d4182dce21200050c294a60ee26d040",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/mx5bridge-usb.sh"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/nam-sync.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3259829e562703815edeb106cf5b44db216b228a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/nam-sync.sh"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/remove-mass-storage.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "1d99e0bcd9e1f7eb821cd25489235b8d4c8e9aae",
+   "tipo": "edicao",
+   "base_sha1": "31ea341458589ba3931a57477b6ba0d520060260",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     16
+    ],
+    [
+     "+",
+     "/usr/Evil/Scripts/mx5bridge-usb.sh evil-end\n"
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/runevil",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "0615c0c56431eb8a435e9ca8cc3649eeb3272deb",
+   "tipo": "edicao",
+   "base_sha1": "fae89803fcded349f9a1a24cbd502060f57444ac",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     "# MX5 VENENO - unofficial community mod by @JOHNSTARCZ (Starcz), 2026. Credito obrigatorio: github.com/pagueobaixista-afk/headrush-mx5-veneno\n"
+    ],
+    [
+     "=",
+     124
+    ],
+    [
+     "+",
+     "# NAM: numera modelos novos e sincroniza os presets do Anxiety OD (nao critico)\n[ -x /usr/Evil/Scripts/nam-sync.sh ] && /usr/Evil/Scripts/nam-sync.sh boot >>/tmp/nam_sync.log 2>&1 </dev/null\n\n# MX5 Bridge: USB-MIDI-Dienst und Datenbankdienst (nicht kritisch)\nsetsid /usr/Evil/Scripts/mx5bridge-usb.sh daemon >/dev/null 2>&1 </dev/null &\nsetsid /usr/Evil/Scripts/mx5bridge-db.sh daemon >/dev/null 2>&1 </dev/null &\n\n"
+    ],
+    [
+     "=",
+     15
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/setup-mass-storage.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "3f304b907b901cd4f9485cc073d43371b36908a5",
+   "tipo": "edicao",
+   "base_sha1": "cf83d14b715bb9f63fe3e571e7d7a35f30cdeedd",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     10
+    ],
+    [
+     "+",
+     "\n/usr/Evil/Scripts/mx5bridge-usb.sh evil-begin storage\n"
+    ],
+    [
+     "=",
+     46
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_ao900_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "47b93174a89bf3663c18c043399785cd1c2fc811",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_ao900_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_boo_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "42ea207aef8f52ab39032a5bfbca12bba40f4cbe",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_boo_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_comp_v136.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "a59666ffcf9ba0d709ebd484b7ffc9783f18652f",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_comp_v136.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_drop_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d3cb22c29177c216e1a3482a2cf9aa6ed2e9640b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_drop_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_eq_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d8e9f4fccf01e86eb42d4689a490edd51c48d321",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_eq_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_novos6_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "5f3b77099477475b71238f0f18714022f124f82d",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_novos6_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_novos6_r3.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "8a01f8f759fec2b642f7c3bc2e5ef06baa88d8e1",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_novos6_r3.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_suboct_v137.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "d7e75d21a06d12111c5b5899ce29ee95e1e37a7a",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_suboct_v137.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/starcz_vintage_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "02a5e66d842b922c15ce374c76c04c918d9ba148",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/starcz_vintage_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/tynder_presets.sql",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "9d63c91ae045bfaaa56fe84d3748a86264260929",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/tynder_presets.sql"
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/usb-otg-audio-start.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "bad4fa8906b229487eabb45526960d8f26fc0aa3",
+   "tipo": "edicao",
+   "base_sha1": "5eb2a46f31614b0bc2cf358551575618e4b941ef",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     "# MX5 VENENO | @JOHNSTARCZ (Starcz), 2026 | github.com/pagueobaixista-afk/headrush-mx5-veneno\n"
+    ],
+    [
+     "=",
+     8
+    ],
+    [
+     "+",
+     "/usr/Evil/Scripts/mx5bridge-usb.sh evil-begin audio\n"
+    ],
+    [
+     "=",
+     42
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/usb-otg-audio-stop.sh",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "80cc1af27569f257a2c32eca6aa661b641d5d450",
+   "tipo": "edicao",
+   "base_sha1": "be4d17f4bf8d4770a47e69673e41578f196fdfd2",
+   "base_modo": 33261,
+   "linhas": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     "# MX5 VENENO | @JOHNSTARCZ (Starcz), 2026 | github.com/pagueobaixista-afk/headrush-mx5-veneno\n"
+    ],
+    [
+     "=",
+     5
+    ],
+    [
+     "+",
+     "    rm /sys/kernel/config/usb_gadget/g1/configs/c.1/midi.mx5bridge 2>/dev/null\n"
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     "    rmdir /sys/kernel/config/usb_gadget/g1/functions/midi.mx5bridge 2>/dev/null\n"
+    ],
+    [
+     "=",
+     3
+    ],
+    [
+     "+",
+     "/usr/Evil/Scripts/mx5bridge-usb.sh evil-end\n"
+    ]
+   ]
+  },
+  {
+   "caminho": "/usr/Evil/Scripts/vnnomes.js",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "870b6392987fde9ea711f63ea79995b5b94fdd2b",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/Scripts/vnnomes.js"
+  },
+  {
+   "caminho": "/usr/Evil/libnam_hook.so",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "7e8819ac92326e78e771bb501e166918aa637850",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/libnam_hook.so"
+  },
+  {
+   "caminho": "/usr/Evil/libnam_preload.so",
+   "modo": 33261,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "00a99bc47e6e194ca59891913bfd6b03d956df13",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/libnam_preload.so"
+  },
+  {
+   "caminho": "/usr/Evil/mx5mod.json",
+   "modo": 33188,
+   "uid": 0,
+   "gid": 0,
+   "sha1": "572525efc596f51f62448c346abae03505465374",
+   "tipo": "novo",
+   "fonte": "files/usr/Evil/mx5mod.json"
+  }
+ ]
+}

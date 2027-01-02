@@ -1,0 +1,2 @@
+nam_mod_ref=VENENO v13 (gigboard)
+startzeile=env LD_PRELOAD=/usr/Evil/libnam_preload.so /usr/Evil/Evil

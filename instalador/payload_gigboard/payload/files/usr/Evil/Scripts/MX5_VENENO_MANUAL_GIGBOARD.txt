@@ -1,0 +1,55 @@
+Gigboard VENENO v13 - GUIDE / GUIA / GUÍA (EN / PT / ES)
+UNOFFICIAL community mod by @JOHNSTARCZ (Starcz), 2026. Not affiliated with inMusic/HeadRush. Use at your own risk.
+
+--- PEDALS / PEDAIS / PEDALES (VENENO = factory pedal it replaces) ---
+  NAM A2 PRO = 8-Bit Crush        NAM LITE = Ring Mod            DROP STARCZ = Panner
+  SYNTH STARCZ = Smart Harm       BD DI V3 = Pitch Delay         DARK 7000 = B Dist 7000
+  BASS BIG MUFFIN = Tri Fuzz      TYNDER = Anxiety OD            TS STARCZ = Green JRC-OD
+  BOO BOOSTER = White Boost       STARCZ VINTAGE = Detune        STARCZ CALQ = Graphic EQ
+  STARCZ COMP = Side Comp         STARCZ PARAEQ = Para EQ        STARCZ SIMPLE EQ = Bass EQ
+  STARCZ DELAY = AIR Delay        STARCZ VERB = Party Verb       CORE DRIVE = Ten Freq EQ
+  HEAVY DIST = AIR Filter         CHORUS PRO = Shimmer           SUB OCTAVER = Multi Chorus
+  ANALOG MOD = Reso Delay         FUNK FILTER = Dyn Delay        AO900 = Amp (presets AO900 01-10)
+
+--- ENGLISH ---
+- Old rigs that use those factory pedals will sound different. Back up your rigs before installing.
+- NAM: open USB Transfer, copy .nam files into the NAM folder, leave USB Transfer. The app may restart once.
+  Open NAM A2 PRO and choose the model with < and >.
+- Starcz Comp: KNEE also stores the compressor TYPE. Adjust both on the Starcz Comp screen.
+- Rig screen: green bar on the left edge = input level; two thin orange bars on the right edge = output level (L and R). Red = above -3 dB.
+- When you switch the expression pedal, the rig screen shows a large EXP A (yellow) or EXP B (red) for 1 second. With EXP / BPM set to OFF, the notice does not appear.
+- Lock screen with the VENENO art. If you already use your own picture, it stays.
+- Tuner: BASS = own reading for very low notes / NORMAL = factory tuner.
+- Global Settings, last page: storage, CPU, temperature, NAM level options.
+- Turn things off: create an empty text file with one of these names in the NAM folder and restart.
+    nam_tunerlow_off.txt   own tuner reading off
+    nam_sync_off.txt       NAM numbering and presets off
+    auto_sim_off.txt       do not answer "Restore the last state?" automatically
+- Back to stock: Global Settings > ... > Firmware Update, then install the official 2.7.
+- The Gigboard has no footswitch recovery mode: never interrupt an update.
+
+--- PORTUGUÊS ---
+- Rigs antigos que usam esses pedais de fábrica vão soar diferente. Faça backup dos rigs antes de instalar.
+- NAM: abra USB Transfer, copie os arquivos .nam para a pasta NAM e saia do USB Transfer. O app pode reiniciar uma vez.
+  Abra o NAM A2 PRO e escolha o modelo com < e >.
+- Starcz Comp: o KNEE também guarda o TIPO de compressor. Ajuste os dois na tela do Starcz Comp.
+- Tela do rig: barra verde na borda esquerda = nível de entrada; duas barras finas laranja na direita = nível de saída (L e R). Vermelho = acima de -3 dB.
+- Ao trocar o pedal de expressão, a tela do rig mostra EXP A (amarelo) ou EXP B (vermelho) bem grande por 1 segundo. Com EXP / BPM em OFF, o aviso não aparece.
+- Tela de bloqueio com a arte da VENENO. Se você já usa uma imagem sua, ela fica.
+- Afinador: BASS = leitura própria para notas muito graves / NORMAL = afinador de fábrica.
+- Global Settings, última página: espaço, CPU, temperatura e opções de nível do NAM.
+- Para desligar funções: crie na pasta NAM um arquivo de texto vazio com um dos nomes acima e reinicie.
+- Voltar ao original: Global Settings > ... > Firmware Update e instale o 2.7 oficial.
+
+--- ESPAÑOL ---
+- Los rigs antiguos que usen esos pedales de fábrica sonarán distinto. Haz una copia de tus rigs antes de instalar.
+- NAM: abre USB Transfer, copia los .nam en la carpeta NAM y sal de USB Transfer. La aplicación puede reiniciarse una vez.
+  Abre NAM A2 PRO y elige el modelo con < y >.
+- Starcz Comp: KNEE también guarda el TIPO de compresor. Ajusta ambos en la pantalla de Starcz Comp.
+- Pantalla del rig: barra verde en el borde izquierdo = nivel de entrada; dos barras finas naranjas en el derecho = nivel de salida (L y R). Rojo = por encima de -3 dB.
+- Al cambiar el pedal de expresión, la pantalla del rig muestra EXP A (amarillo) o EXP B (rojo) en grande durante 1 segundo. Con EXP / BPM en OFF, el aviso no aparece.
+- Pantalla de bloqueo con el arte de VENENO. Si ya usas una imagen tuya, se mantiene.
+- Afinador: BASS = lectura propia para notas muy graves / NORMAL = afinador de fábrica.
+- Global Settings, última página: espacio, CPU, temperatura y opciones de nivel del NAM.
+- Para apagar funciones: crea en la carpeta NAM un archivo de texto vacío con uno de los nombres de arriba y reinicia.
+- Volver al original: Global Settings > ... > Firmware Update e instala el 2.7 oficial.

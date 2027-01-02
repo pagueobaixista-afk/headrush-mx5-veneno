@@ -1,0 +1,593 @@
+{
+ "formato": "veneno-multi/1",
+ "mod": "GIGBOARD VENENO",
+ "versao": "v13",
+ "revisao": "v13: motor, telas e correcoes da MX5 v13",
+ "autor": "@JOHNSTARCZ (Starcz)",
+ "aparelho": "HeadRush Gigboard",
+ "compatible": "inmusic,hg02",
+ "base_firmware": "2.7",
+ "montado_em": "2027-01-02",
+ "sha1": {
+  "/usr/Evil/Assignments/f_midi_Assignments.qml": "629e0c093d35145f1b9fdfab19cbdc798e8f2b49",
+  "/usr/Evil/Assignments/f_midi_Device.qml": "0f1a263304d410df7d3bef58f43277592e6c1c38",
+  "/usr/Evil/Evil": "c03f14ffb8dbe5716453611b4cb1a72aed422fd2",
+  "/usr/Evil/Scripts/Bdv3V2.qml": "8b3340d8042bbce7c5427f0fa3101c3664e8b17c",
+  "/usr/Evil/Scripts/Io.qml": "6cc1bf5d0291c2e1a62a7f076358d4e7895e0858",
+  "/usr/Evil/Scripts/MX5_VENENO_MANUAL_GIGBOARD.txt": "f677605c37b665da3dddfae47ae637c4b6a6e545",
+  "/usr/Evil/Scripts/Ui.qml": "df865482bf43574fa44debdf03cec3738c144f13",
+  "/usr/Evil/Scripts/VnAO900.qml": "4955d45e34f0c5148bd24b6c8036a2e86ef314eb",
+  "/usr/Evil/Scripts/VnBDist.qml": "2e768c53c23f0a82d76bddba696923dcc3c409ed",
+  "/usr/Evil/Scripts/VnBassEQ.qml": "22f24a04a46a08cac9be621a83ee1c186fdd0d99",
+  "/usr/Evil/Scripts/VnBigMuff.qml": "38b2df88c3a78fb45018243e6f6d71ee5510747d",
+  "/usr/Evil/Scripts/VnBoo.qml": "de1082e8fbcb0b1279c364fcf23390192880d391",
+  "/usr/Evil/Scripts/VnCalQ.qml": "2d01e1a05dcfc406e9130551092e2c98c475da1e",
+  "/usr/Evil/Scripts/VnComp.qml": "7311a7b580b7bd2ab95036561af14276a247f859",
+  "/usr/Evil/Scripts/VnCores.qml": "8f8427b32a2d00642dc62b3e4156afd44b8acbc4",
+  "/usr/Evil/Scripts/VnDelay.qml": "1bde8cae51bf88c880060db835bc0b2f2b87d55f",
+  "/usr/Evil/Scripts/VnDesliga.qml": "55e024de735a27cd035dcffa252006ebe4e9455d",
+  "/usr/Evil/Scripts/VnDrop.qml": "df062b58ff2a7811b9e5eaa687d3e00d17cad0ed",
+  "/usr/Evil/Scripts/VnDropSnap.qml": "eaf87830d38d14e5c8257744bba8a6a66470a91d",
+  "/usr/Evil/Scripts/VnFooterButton.qml": "5c173a5317cdf791e7941bbbf31d015eecca3684",
+  "/usr/Evil/Scripts/VnGlobalPanel.qml": "d2c8a72d4286af8a44d6f11a13b93a9d34301bea",
+  "/usr/Evil/Scripts/VnIoMeterButton.qml": "6cc1bf5d0291c2e1a62a7f076358d4e7895e0858",
+  "/usr/Evil/Scripts/VnIoMeterSettings.js": "b0932da44c3fe54ee1cbf3baf8056a4e1455dd21",
+  "/usr/Evil/Scripts/VnIoMeters.qml": "e8d77c63a78aaa1f1c7b038f96d076843b8cf84f",
+  "/usr/Evil/Scripts/VnLite.qml": "c518c6785f421b7fed44fb48f89852bc4884365f",
+  "/usr/Evil/Scripts/VnMeterStrip.qml": "a0a2397c2041fb8fd02b276f294ce1248be2d0b3",
+  "/usr/Evil/Scripts/VnNam.qml": "c7e59531725bb35130b2a4b859781a03ee425c9e",
+  "/usr/Evil/Scripts/VnPanel.qml": "7601ce3c1adbc8cf2392d95390eeb2207f23d325",
+  "/usr/Evil/Scripts/VnParaEQ.qml": "0013a53637fde01bdce0251d1d9f742ae6e2bfa2",
+  "/usr/Evil/Scripts/VnRigStatus.qml": "4011de0fbc762daddaba99672d0310fc2b0402f7",
+  "/usr/Evil/Scripts/VnRigStatusSettings.js": "03f4bbd0425d2b4a769dc172bd52db62e22b5477",
+  "/usr/Evil/Scripts/VnStarcz.qml": "246af966df5306789b1efcfb7e040ee5b7244117",
+  "/usr/Evil/Scripts/VnSynth.qml": "40c86c2e4061a3cac10abc4fc0001b004de801ff",
+  "/usr/Evil/Scripts/VnTS.qml": "fb3b6e4f6519e4de81ed3a85ffb7106beac7d782",
+  "/usr/Evil/Scripts/VnTuner.qml": "eb26a9550400739e5b763d1c38cc9f45880026be",
+  "/usr/Evil/Scripts/VnTynder.qml": "26b2080b0ae457bcbafd32a6bee13d41b7acfc1e",
+  "/usr/Evil/Scripts/VnVerb.qml": "98220d9e846f8b69938bdae69d3bcb7ea06035fc",
+  "/usr/Evil/Scripts/VnVintage.qml": "dbbd6154b63dddcada37f145223d788fb57be0c6",
+  "/usr/Evil/Scripts/b7000vx_presets.sql": "33ef4a278d6449f3930db9a1d83a6fc646fac83f",
+  "/usr/Evil/Scripts/bdv3_cores.js": "00d27faaeb064995d4201fdf05d36994fc2561ed",
+  "/usr/Evil/Scripts/bdv3_presets.sql": "45a809e65c8e21f014cf8ea7d553b37ffa749f71",
+  "/usr/Evil/Scripts/bdv3_v3c_presets.sql": "44924146617375ac8d81931d32f7894d42ad1f6e",
+  "/usr/Evil/Scripts/capas/8-Bit Crush.png": "ad2ced7d59d362075265e202a4c62b5e1cfe0821",
+  "/usr/Evil/Scripts/capas/AIR Delay.png": "f70b17656203eeeecf3b46c3187e71fdcdec7334",
+  "/usr/Evil/Scripts/capas/AIR Filter.png": "eba2c741ac7e7ffa922493826dae3d0b9e399ca0",
+  "/usr/Evil/Scripts/capas/AIR Flanger.png": "756446f35ad791907b22e177c38b9798dfcfb856",
+  "/usr/Evil/Scripts/capas/AIR Reverb.png": "81c3b7615a2282898fa8c36c76aeba2ae19993c2",
+  "/usr/Evil/Scripts/capas/AIR Vibrato.png": "81250882cfb7f42ce02b09cbd04b96077b69e437",
+  "/usr/Evil/Scripts/capas/Acoust Sim.png": "88c687b63d9bbf0b4f4ade180d499ad7b18d3691",
+  "/usr/Evil/Scripts/capas/Acoustic Pre.png": "4e90f0e791a5e6341aa7fdeaba92dc2eb3eeef10",
+  "/usr/Evil/Scripts/capas/Ambi Verb.png": "9bebb57eccc64ed95199fdadcca2596c957099c6",
+  "/usr/Evil/Scripts/capas/Amp.png": "425f58d01d9e801282ad1f797df8b298dead1024",
+  "/usr/Evil/Scripts/capas/Amp/AO900LAB.png": "c8b8050790f9074e89a3ddae5c6cdebfeb9016e6",
+  "/usr/Evil/Scripts/capas/Anxiety OD V2.png": "ba6cfa3703ead37dbe2b6ec8d197ed0135bd4a76",
+  "/usr/Evil/Scripts/capas/Anxiety OD.png": "162ad07af2dec4e328d09742313ee805ff76913f",
+  "/usr/Evil/Scripts/capas/Auto Swell.png": "16cc034dc1827255bd0dc89b902bfceee5da8495",
+  "/usr/Evil/Scripts/capas/B Dist 7000.png": "4d380c1719cf191a3894e881f8082f136de388e8",
+  "/usr/Evil/Scripts/capas/B2 Drive.png": "ced2a6d28c6205de600a68fd2429840b4615afde",
+  "/usr/Evil/Scripts/capas/BBD Delay.png": "f0bf73ff628fda0298d94a066804d15a5d34b35f",
+  "/usr/Evil/Scripts/capas/Bass EQ.png": "8cf553f0de27cfa86b91382af9e3d40146da1614",
+  "/usr/Evil/Scripts/capas/Black OP.png": "bcd9dd68ff86ea1e2667980c55ad5f8da537624f",
+  "/usr/Evil/Scripts/capas/Black Wah.png": "7391f54384ebf90aeecec78d8c7a8fe8ac2c78a4",
+  "/usr/Evil/Scripts/capas/Cab.png": "bd940dd1471e06bd6485bab91798641113bafbcf",
+  "/usr/Evil/Scripts/capas/Capo.png": "0e53dffaaaad8ecf82290a5cdc5334b7985de3fa",
+  "/usr/Evil/Scripts/capas/Chord Wham.png": "af57e39ff5f1bbf2756cd169098030aa76e1112f",
+  "/usr/Evil/Scripts/capas/Chorus.png": "1adcfdfaf496d01000bddd68dc607e4ed1eee70f",
+  "/usr/Evil/Scripts/capas/D1 Dist.png": "b49af92214dfe7a39f7afe8e4c326d0e3b949bc1",
+  "/usr/Evil/Scripts/capas/D250 Drive.png": "18d5414340e06292aa0f4b49fca8feee4656240e",
+  "/usr/Evil/Scripts/capas/DC Distort.png": "d29a423aa1586118f203c2d8218ce94477d02b94",
+  "/usr/Evil/Scripts/capas/Detune.png": "02851efe88e3859af0326eb826ba18878ab99e89",
+  "/usr/Evil/Scripts/capas/Dim Chorus.png": "8f795d923a2c73681608900bf9b1aee33b83a472",
+  "/usr/Evil/Scripts/capas/Drop Tune.png": "26179c6dea231e85e111891ca6631779c7184744",
+  "/usr/Evil/Scripts/capas/Dyn Delay.png": "ed92e849f59d62768c9e3cfdc5507ca0026b54ad",
+  "/usr/Evil/Scripts/capas/DynIII Comp.png": "cd0a20ea4420233c7005621d6e7f470f352569cb",
+  "/usr/Evil/Scripts/capas/Eleven Reverb.png": "cca917fdc6fd92c303b4e7b21c1e7b4cac64a228",
+  "/usr/Evil/Scripts/capas/Env Filter.png": "291d0ca3bce13ef8a8f2260bae2c476221d8abc5",
+  "/usr/Evil/Scripts/capas/FX-Loop.png": "595725d001e39c23669252e79ec96acf9f7951c4",
+  "/usr/Evil/Scripts/capas/Feedback.png": "39752ca61c7fb4e2cca5c174880a2b70c5cd8912",
+  "/usr/Evil/Scripts/capas/Flanger.png": "9db4a847e1da87d4c084805c34de2b675f4bdd42",
+  "/usr/Evil/Scripts/capas/Gate.png": "d426cae7663a11d7180a14e672efb5fc96316282",
+  "/usr/Evil/Scripts/capas/Glorious Drive.png": "23a14bd125328bcd597952d6cfb99fb422439520",
+  "/usr/Evil/Scripts/capas/Graphic EQ.png": "417049faa9e49d58dc45483fd930a8069cbf0768",
+  "/usr/Evil/Scripts/capas/Gray Comp.png": "3aaeb9f29095b45c103b2064c3b9547edc3cdf1b",
+  "/usr/Evil/Scripts/capas/Green JRC-OD.png": "242d3187b6b32618925e337ee29538b0e78d0571",
+  "/usr/Evil/Scripts/capas/Guitar Synth.png": "16fc8c0b03d47ef0b6810292b172b406ca818d1a",
+  "/usr/Evil/Scripts/capas/Harm.png": "d1bea7e6896df16c57b270c4e97c1151d339345a",
+  "/usr/Evil/Scripts/capas/Hold.png": "f89cdffc3ca0f3d6d9081c03f4ab881483caae71",
+  "/usr/Evil/Scripts/capas/IR (1024).png": "d824d5f291f2da77e568bc79060597f1e97add4a",
+  "/usr/Evil/Scripts/capas/IR (1024)2.png": "fe147aeb11dccd7066d5030495eedeeef342be89",
+  "/usr/Evil/Scripts/capas/IR.png": "29023c994cc89bc9bde360e021ee87f0ac9dd749",
+  "/usr/Evil/Scripts/capas/IR2.png": "f06554bd6a106be3080b9db680ca7f1002aff6af",
+  "/usr/Evil/Scripts/capas/K Drive.png": "07e0e857adb22e72fd833b0113e9c44ed0139c67",
+  "/usr/Evil/Scripts/capas/MX Dist.png": "ff73fa0717b336ffbcfab6e5ce1497a705429630",
+  "/usr/Evil/Scripts/capas/Mic/Cond 414 Off Axis.png": "57157b9ef812f83b5d2807a7706cf808f7267cef",
+  "/usr/Evil/Scripts/capas/Mic/Cond 414 On Axis.png": "16eb154c072320607f48c10c2ab4cb0041f882d6",
+  "/usr/Evil/Scripts/capas/Mic/Cond 67 Off Axis.png": "4ce2ecc3426459aec8730f1746f9991843874996",
+  "/usr/Evil/Scripts/capas/Mic/Cond 67 On Axis.png": "896530ceae267d8adc494a8ee583de1eba18b93f",
+  "/usr/Evil/Scripts/capas/Mic/Cond 87 Off Axis.png": "334d7f7ea7d459028537c5a022ffe2f436e13fd7",
+  "/usr/Evil/Scripts/capas/Mic/Cond 87 On Axis.png": "ee0e9b7c7aa605ba9958929ec8900a4f0cf669d8",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 12 Off Axis.png": "105fbba852bfd4369d786320a9acd3e11c531dbc",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 12 On Axis.png": "d4df8b611bd9fc6863d03461589c48008bd2fe93",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 20 Off Axis.png": "8a1b757d72211fe987bfb78b8eba23d4c9ea1094",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 20 On Axis.png": "4acecc69c9fb8faa2412c20e25a310aa80139aa7",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 409 Off Axis.png": "d5b5d462bdb65cfe6dc787ea3f82708a2df6382b",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 409 On Axis.png": "1b162957616593fb6817d19f3c7c117297e23160",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 421 Off Axis.png": "41db8bd91c53bc8da5dd254f0c4cce739c329f67",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 421 On Axis.png": "9c46a9f30d5f87daa4a91fb3d4f3ed0b730c1473",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 57 Off Axis.png": "737abab7071d040cce47df415dca477726ed637e",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 57 On Axis.png": "7113f636e43d44a26988a1a301f900e43ce3b8cb",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 7 Off Axis.png": "745804b7f7fe081b1ff097134d6cd6b3d6c7e630",
+  "/usr/Evil/Scripts/capas/Mic/Dyn 7 On Axis.png": "f806a890c3f8f6780178e0bddc4cc6c0421430e7",
+  "/usr/Evil/Scripts/capas/Mic/Ribbon 121 Off Axis.png": "323db9c3ae711a77647230ea0af88543d91ac833",
+  "/usr/Evil/Scripts/capas/Mic/Ribbon 121 On Axis.png": "12bbfafd4c1c989afdb6355d81354ce0aa382d05",
+  "/usr/Evil/Scripts/capas/Mix.png": "bc2f0e1b8ef57310bc5b44a8004986df28fe959f",
+  "/usr/Evil/Scripts/capas/More Wah.png": "1590eeedf63377a641cb73685fb63c4738981d03",
+  "/usr/Evil/Scripts/capas/Multi Chorus.png": "b2ccf99029e4f3eacf73829255dbb872a365daaa",
+  "/usr/Evil/Scripts/capas/Noise Filter.png": "8d1c75d7fa66587586d9571ef079db6880a3b994",
+  "/usr/Evil/Scripts/capas/Oct Fuzz.png": "b43bc7650c0a559a8854e1f2b792072f233e9c0d",
+  "/usr/Evil/Scripts/capas/Octaves Up.png": "c72b24c1bdaafeef337fd9e2168d3fd0f2a13edf",
+  "/usr/Evil/Scripts/capas/Octaves.png": "3af9f08491b34dd53328148f2a97d467f170e781",
+  "/usr/Evil/Scripts/capas/Orange Phaser.png": "c5b9acfcc29aabcba0a05439d0cab4461d760a4d",
+  "/usr/Evil/Scripts/capas/Other.png": "8acc50bf2d6f743924cc0ed665fb4f0db9de5a65",
+  "/usr/Evil/Scripts/capas/Panner.png": "4775643abcab753b66d41546d9799cbdb388d7fe",
+  "/usr/Evil/Scripts/capas/Para EQ.png": "834bac589bc82c0b519080245aae261ed5207791",
+  "/usr/Evil/Scripts/capas/Party Verb.png": "5c618c288d8705e5649a520921e2e745b3cce963",
+  "/usr/Evil/Scripts/capas/Pitch Delay.png": "f4632dab882cde61b4403ddcb3ad0be39c83e3dc",
+  "/usr/Evil/Scripts/capas/Reso Delay.png": "e707f353a6fa64b2a6eedc282cbb4d36f84aa662",
+  "/usr/Evil/Scripts/capas/Reverse Delay.png": "10d1d9052c3218a14e972e5255d1e5e38687b94b",
+  "/usr/Evil/Scripts/capas/Ring Mod.png": "e84183147ae9be4d71b4919304b586591aa0b07d",
+  "/usr/Evil/Scripts/capas/Rotary.png": "512fcddfc61bf331bfc4d6c051f84ee977ef4759",
+  "/usr/Evil/Scripts/capas/Round Fuzz.png": "54e2d5fb4138089011d1357b40ac3a42ca4b25df",
+  "/usr/Evil/Scripts/capas/S1 Drive.png": "d07f77518e24e9dff0e535e9ed5d1b645d3a7239",
+  "/usr/Evil/Scripts/capas/Shimmer.png": "15f3eb1263b665f56cab7953fe20754844741f15",
+  "/usr/Evil/Scripts/capas/Shine Wah.png": "07791bfa9e0f86492ef57bcbf5700ee281c88b4d",
+  "/usr/Evil/Scripts/capas/Side Comp.png": "80feba150d0a0bb19474a23963448f11f77883ff",
+  "/usr/Evil/Scripts/capas/Smart Harm.png": "82d77a2bc048c0641d6caabe32357bb4c1fb208e",
+  "/usr/Evil/Scripts/capas/Spring Reverb.png": "cfdc374fb767d35f03952a2673ceb061937adcd3",
+  "/usr/Evil/Scripts/capas/Stereo Doubler.png": "116b30a1d3af9fa366016a70f98a4c0e01c07ba1",
+  "/usr/Evil/Scripts/capas/Stone Phaser.png": "54e90c8d80340f1906cdfe66c243dc45f81074a9",
+  "/usr/Evil/Scripts/capas/Sustain.png": "4b53fc05f732d85cf26a4cafeab42fb80d0ac62d",
+  "/usr/Evil/Scripts/capas/Tape Echo.png": "8506a3618b05b0b736c62f0af0d26b3eb31ac348",
+  "/usr/Evil/Scripts/capas/Ten Freq EQ.png": "68ffa66cba743b3d8f9fb1860ada5696b19a0c75",
+  "/usr/Evil/Scripts/capas/Time Warp.png": "040ec8b25e84c4a93bb7542ef722900ceed2b694",
+  "/usr/Evil/Scripts/capas/Tremolo.png": "257acb272bcec5568e83e5e937adaf3a333146be",
+  "/usr/Evil/Scripts/capas/Tri Fuzz.png": "9aafdd0b15c97bece322f27a2abe11f119cd7b95",
+  "/usr/Evil/Scripts/capas/Tron Filter.png": "67bc0b52484e8124c1f47ccc33c023d49a6adf0d",
+  "/usr/Evil/Scripts/capas/Tron Phaser.png": "97661df1c480f21810ae13e34dca1bf6356b3ab5",
+  "/usr/Evil/Scripts/capas/Twelve String.png": "50386d0450b15526ad85438b857d4ae24cda374d",
+  "/usr/Evil/Scripts/capas/Vibe Phaser.png": "9eb07e1babc17de1b6b787365e408545932cdd2d",
+  "/usr/Evil/Scripts/capas/Vibrato.png": "cb0992868680bc46f0c5d3776daf50fbec824e4c",
+  "/usr/Evil/Scripts/capas/Volume.png": "fdbf9015747d616c614e04247ae2f383d76faca1",
+  "/usr/Evil/Scripts/capas/Wham.png": "19955e099270503ad2fbb5ab19e0d8799e3107e9",
+  "/usr/Evil/Scripts/capas/White Bass Wah.png": "5334a8f2df1f459942f23ecc744b4422dd7dde9e",
+  "/usr/Evil/Scripts/capas/White Boost.png": "3c5122b3788b69a5dc4d3c9d5fb83599cdb17c59",
+  "/usr/Evil/Scripts/desliga.jpg": "e02d8a0f6906f6a2b52e980d23873a88736fc408",
+  "/usr/Evil/Scripts/evil": "d41ec25c536f09d1b82d21e4b5f14683aab97f4d",
+  "/usr/Evil/Scripts/gate60.sql": "a6d453ce336915920bd508a1a1c46749660a724e",
+  "/usr/Evil/Scripts/libtunerlow.so": "1ad6a216624e3e75fa8c560a10a775cce6675203",
+  "/usr/Evil/Scripts/mount_usb_img": "3e515f530bad7a6efde08b23481edb6dd9c7eae5",
+  "/usr/Evil/Scripts/mx5bridge-db.sh": "195771b93e70865caa8c34c7302a8ee43d4b56bc",
+  "/usr/Evil/Scripts/mx5bridge-diag.sh": "d0b2db111e63c85ab7ec8ea979a9071aca006901",
+  "/usr/Evil/Scripts/mx5bridge-nam.txt": "64b066ec82c538101bc87100f5032696a1035d72",
+  "/usr/Evil/Scripts/mx5bridge-sqlite3": "de835699d712c564a69c135e7cbeefa132c5db2d",
+  "/usr/Evil/Scripts/mx5bridge-usb.sh": "ec116a35d9da48f5a22ef43bbeeae93ca5b2113f",
+  "/usr/Evil/Scripts/nam-sync.sh": "35736998fb66dfad6630fbb1a931dfefb374d1a7",
+  "/usr/Evil/Scripts/remove-mass-storage.sh": "369f697602fdc7ed0380edd77309581eb616b853",
+  "/usr/Evil/Scripts/runevil": "ffbe866391e1c3905b5c851f46e0daa10a46f6da",
+  "/usr/Evil/Scripts/setup-mass-storage.sh": "af61fc83cc1f7da4ed01004212ef6e84e3ac40cd",
+  "/usr/Evil/Scripts/starcz_ao900_presets.sql": "47b93174a89bf3663c18c043399785cd1c2fc811",
+  "/usr/Evil/Scripts/starcz_boo_presets.sql": "42ea207aef8f52ab39032a5bfbca12bba40f4cbe",
+  "/usr/Evil/Scripts/starcz_drop_presets.sql": "d3cb22c29177c216e1a3482a2cf9aa6ed2e9640b",
+  "/usr/Evil/Scripts/starcz_eq_presets.sql": "d8e9f4fccf01e86eb42d4689a490edd51c48d321",
+  "/usr/Evil/Scripts/starcz_vintage_presets.sql": "02a5e66d842b922c15ce374c76c04c918d9ba148",
+  "/usr/Evil/Scripts/tynder_presets.sql": "9d63c91ae045bfaaa56fe84d3748a86264260929",
+  "/usr/Evil/Scripts/usb-otg-audio-start.sh": "846104a7ebc8a2e0401d11453b3df7302076dd7c",
+  "/usr/Evil/Scripts/usb-otg-audio-stop.sh": "80cc1af27569f257a2c32eca6aa661b641d5d450",
+  "/usr/Evil/Scripts/vnnomes.js": "ea933d649d3b7393a46a832c4ce9a03838c5158d",
+  "/usr/Evil/libnam_hook.so": "7e8819ac92326e78e771bb501e166918aa637850",
+  "/usr/Evil/libnam_preload.so": "00a99bc47e6e194ca59891913bfd6b03d956df13",
+  "/usr/Evil/Scripts/VnSubOct.qml": "4bc6fd686ab62effed28f41d9cf3bf0584df297f",
+  "/usr/Evil/Scripts/VnHeavy.qml": "29def03e515e6ae3a63c073c36d48f2f56cf7ca1",
+  "/usr/Evil/Scripts/VnApex.qml": "57373bc51f4dc5d30482f7bb263b1fc4763fb04e",
+  "/usr/Evil/Scripts/VnFunk.qml": "bbfb195334ae81cfa5de1376d06334b09bc8e052",
+  "/usr/Evil/Scripts/VnChorusPro.qml": "c49779f349fa1e7a1eca8f1d7bf013c30638e90f",
+  "/usr/Evil/Scripts/VnAnalogMod.qml": "89e435d7c4645ccb496cef91d9302cb454714d50",
+  "/usr/Evil/Scripts/starcz_novos6_presets.sql": "5f3b77099477475b71238f0f18714022f124f82d",
+  "/usr/Evil/Scripts/starcz_novos6_r3.sql": "8a01f8f759fec2b642f7c3bc2e5ef06baa88d8e1",
+  "/usr/Evil/Scripts/90test.sh": "eedfa852951ab6373c2ba4aa7285daab56de61b6",
+  "/usr/Evil/Scripts/VnCoreDrive.qml": "10ac4d4b63b6cdf9602f6e56f444d0f5f57bab89",
+  "/usr/Evil/Scripts/capas/bloqueio.png": "02073a043f9657a19d6242dda5175f7d26d77343",
+  "/usr/Evil/Scripts/starcz_comp_v136.sql": "a59666ffcf9ba0d709ebd484b7ffc9783f18652f",
+  "/usr/Evil/Scripts/starcz_suboct_v137.sql": "d7e75d21a06d12111c5b5899ce29ee95e1e37a7a"
+ },
+ "pedais": {
+  "8-Bit Crush": {
+   "nome": "NAM A2 PRO",
+   "tela": "VnNam",
+   "controles": {
+    "Drive": "INPUT",
+    "Crush Gain": "OUTPUT",
+    "Mix": "BLEND",
+    "Bit Power": "BASS",
+    "Resampling": "MODEL NAM",
+    "Res Smooth": "TREBLE",
+    "Threshold": "GATE",
+    "Crush Comp": "MID",
+    "Freq": "MID FREQ",
+    "Q": "LOW CUT"
+   }
+  },
+  "Ring Mod": {
+   "nome": "NAM LITE",
+   "tela": "VnLite",
+   "controles": {
+    "Rate": "MODEL",
+    "Mix": "INPUT",
+    "Tone": "OUTPUT"
+   }
+  },
+  "Panner": {
+   "nome": "Drop Starcz",
+   "tela": "VnDrop",
+   "controles": {
+    "L/R Pan": "TCHUG",
+    "Rate": "TIGHT",
+    "Delay": "LEVEL",
+    "Shape": "TIMBRE",
+    "Depth": "DROP",
+    "Sync": "MIX"
+   }
+  },
+  "Smart Harm": {
+   "nome": "Synth Starcz",
+   "tela": "VnSynth",
+   "controles": {
+    "Mix": "EFFECT",
+    "Voice 2 Vol": "DIRECT",
+    "Voice Detune 1": "FREQ",
+    "Voice Detune 2": "RES",
+    "Glide Time": "CTRL",
+    "Voice Delay 1": "DECAY",
+    "Voice Delay 2": "SUB"
+   }
+  },
+  "Pitch Delay": {
+   "nome": "BD DI V3",
+   "tela": "Bdv3V2",
+   "controles": {
+    "Delay": "N/A",
+    "Mix": "BLEND",
+    "Feedback": "DRIVE",
+    "Level": "LEVEL",
+    "Detune": "PRESENCE",
+    "Low Cut": "BASS",
+    "High Cut": "TREBLE",
+    "Width": "MID",
+    "Tails": "BASS SHIFT"
+   }
+  },
+  "B Dist 7000": {
+   "nome": "DARK 7000",
+   "tela": "VnBDist",
+   "controles": {
+    "Drive": "DRIVE",
+    "Dist Level": "LEVEL",
+    "Blend": "BLEND",
+    "Master": "MASTER",
+    "Bass": "BASS",
+    "Low Mid": "LO MID",
+    "Low Mid Freq": "LO FREQ",
+    "High Mid": "HI MID",
+    "High Mid Freq": "HI FREQ",
+    "Treble": "TREBLE",
+    "Attack": "ATTACK",
+    "Grunt": "GRUNT"
+   }
+  },
+  "Detune": {
+   "nome": "Starcz Vintage",
+   "tela": "VnVintage",
+   "controles": {
+    "Detune 1": "DRIVE",
+    "Mix": "BLEND",
+    "Width": "LEVEL",
+    "Detune 2": "MASTER",
+    "Low Cut": "BASS",
+    "Delay 2": "LOW MIDS",
+    "High Cut": "HIGH MIDS",
+    "Level": "TREBLE",
+    "Voices": "DIST",
+    "Delay 1": "SWITCHES"
+   }
+  },
+  "Amp": {
+   "nome": "AO900 (preset 11 EPB II Clean)",
+   "tela": "VnAO900",
+   "controles": {
+    "GainA": "GAIN",
+    "GainB": "DRIVE",
+    "Presence": "MOD",
+    "Resonance": "BLEND",
+    "Master": "LEVEL",
+    "TremDepth": "COMP",
+    "MidBoost": "DIST",
+    "Bass": "80 Hz",
+    "Mid": "250 Hz",
+    "Treble": "500 Hz",
+    "Level": "1.5 kHz",
+    "Intensity": "3 kHz",
+    "JCDistortion": "5 kHz",
+    "Bright": "BITE",
+    "Bottom": "GROWL"
+   }
+  },
+  "Ten Freq EQ": {
+   "nome": "Core Drive",
+   "tela": "VnCoreDrive",
+   "controles": {
+    "Gain4k": "MODE",
+    "Gain1k": "GATE",
+    "Gain31": "DRIVE",
+    "Gain62": "BLEND",
+    "Gain125": "TONE",
+    "Gain2k": "VOLUME",
+    "Gain250": "ATTACK",
+    "Gain500": "BRIGHT"
+   }
+  },
+  "AIR Filter": {
+   "nome": "Heavy Dist",
+   "tela": "VnHeavy",
+   "controles": {
+    "Mode": "MODE",
+    "LFORate": "VOLUME",
+    "Fat": "DRIVE",
+    "Mix": "BLEND",
+    "Freq": "FILTER",
+    "Reso": "CLIP",
+    "LFODepth": "LOW",
+    "Gain": "HIGH"
+   }
+  },
+  "Shimmer": {
+   "nome": "Chorus Pro",
+   "tela": "VnChorusPro",
+   "controles": {
+    "Interval": "MODE",
+    "ReverbTime": "RATE",
+    "Tone": "DEPTH",
+    "HighCut": "TONE",
+    "Mix": "MIX",
+    "Delay": "CLEAN LOW",
+    "Width": "WIDTH"
+   }
+  },
+  "Multi Chorus": {
+   "nome": "Sub Octaver",
+   "tela": "VnSubOct",
+   "controles": {
+    "LFOShape": "MODE",
+    "Voices": "LOW CUT",
+    "Mix": "CLEAN",
+    "Depth": "OCT -1",
+    "PreDelay": "OCT -2",
+    "Rate": "VOLUME",
+    "LoCut": "TONE",
+    "Width": "DIRT"
+   }
+  },
+  "Reso Delay": {
+   "nome": "Analog Mod",
+   "tela": "VnAnalogMod",
+   "controles": {
+    "Range": "MODE",
+    "Threshold": "RATE",
+    "Feedback": "DEPTH",
+    "LPFreq": "FEEDBACK",
+    "Mix": "MIX",
+    "Width": "STEREO",
+    "Attack": "CLEAN LOW"
+   }
+  },
+  "Dyn Delay": {
+   "nome": "Funk Filter",
+   "tela": "VnFunk",
+   "controles": {
+    "EnvMix": "MODE",
+    "Feedback": "SENS",
+    "Ratio": "PEAK",
+    "Mix": "MIX",
+    "Width": "VOLUME",
+    "LoCut": "BASE",
+    "HiCut": "RANGE",
+    "EnvRate": "DECAY",
+    "EnvFbk": "DRIVE"
+   }
+  },
+  "Tri Fuzz": {
+   "nome": "Bass Big Muffin",
+   "tela": "VnBigMuff",
+   "controles": {
+    "Sustain": "SUSTAIN",
+    "Tone": "TONE",
+    "Volume": "VOLUME"
+   }
+  },
+  "Anxiety OD": {
+   "nome": "Tynder",
+   "tela": "VnTynder",
+   "controles": {
+    "Drive": "DRIVE",
+    "Tone": "TONE",
+    "Level": "LEVEL",
+    "Hi-Lo": "MODE"
+   }
+  },
+  "Green JRC-OD": {
+   "nome": "TS Starcz",
+   "tela": "VnTS",
+   "controles": {
+    "Drive": "DRIVE",
+    "Tone": "TONE",
+    "Level": "LEVEL"
+   }
+  },
+  "White Boost": {
+   "nome": "Boo Booster",
+   "tela": "VnBoo",
+   "controles": {
+    "Gain": "GAIN",
+    "Bass": "BASS",
+    "Treble": "TREBLE",
+    "Volume": "VOLUME"
+   }
+  },
+  "Graphic EQ": {
+   "nome": "Starcz CalQ",
+   "tela": "VnCalQ",
+   "controles": {
+    "LoGain": "LO",
+    "LoMidGain": "240",
+    "MidGain": "750",
+    "HiMidGain": "2.2K",
+    "HiGain": "HI",
+    "Gain": "GAIN"
+   }
+  },
+  "Side Comp": {
+   "nome": "Starcz Comp",
+   "tela": "VnComp",
+   "controles": {
+    "Threshold": "THRESH",
+    "Ratio": "RATIO",
+    "Attack": "ATTACK",
+    "Release": "RELEASE",
+    "Knee": "TYPE / KNEE",
+    "Gain": "GAIN"
+   }
+  },
+  "Para EQ": {
+   "nome": "Starcz ParaEQ",
+   "tela": "VnParaEQ",
+   "controles": {
+    "Type1": "1 TYPE",
+    "Gain1": "1 GAIN",
+    "Freq1": "1 FREQ",
+    "Q1": "1 Q",
+    "Gain2": "2 GAIN",
+    "Freq2": "2 FREQ",
+    "Q2": "2 Q",
+    "Gain3": "3 GAIN",
+    "Freq3": "3 FREQ",
+    "Q3": "3 Q",
+    "Type4": "4 TYPE",
+    "Gain4": "4 GAIN",
+    "Freq4": "4 FREQ",
+    "Q4": "4 Q"
+   }
+  },
+  "Bass EQ": {
+   "nome": "Starcz Simple EQ",
+   "tela": "VnBassEQ",
+   "controles": {
+    "Level": "LEVEL",
+    "Frequency": "FREQ",
+    "Q": "Q"
+   }
+  },
+  "Party Verb": {
+   "nome": "Starcz Verb",
+   "tela": "VnVerb",
+   "controles": {
+    "Mode": "MODE",
+    "Time": "TIME",
+    "Damp": "DAMP",
+    "Width": "WIDTH",
+    "Mix": "MIX",
+    "Gain": "GAIN",
+    "Tails": "TAILS"
+   }
+  },
+  "AIR Delay": {
+   "nome": "Starcz Delay",
+   "tela": "VnDelay",
+   "controles": {
+    "Delay": "TIME",
+    "Sync": "SYNC",
+    "Feedback": "FEEDBACK",
+    "Ratio": "RATIO",
+    "FdbkHighCut": "HI CUT",
+    "FdbkResoFreq": "MODE",
+    "FdbkReso": "DUCK",
+    "LoCut": "LO CUT",
+    "Width": "WIDTH",
+    "Mix": "MIX",
+    "Tails": "TAILS"
+   }
+  },
+  "IR": {
+   "nome": "IR STARCZ"
+  },
+  "IR (1024)": {
+   "nome": "IR STARCZ (1024)"
+  }
+ },
+ "ajustes": {
+  "gate_nam_db": -60
+ },
+ "creditos": [
+  {
+   "nome": "MX5 VENENO / MX5 NAM A2",
+   "autor": "@JOHNSTARCZ (Starcz)",
+   "papel": "mod, motor, pedais Starcz, telas e arte"
+  },
+  {
+   "nome": "headrush-nam-mod",
+   "autor": "lolgab",
+   "licenca": "GPLv3",
+   "url": "https://github.com/lolgab/headrush-nam-mod",
+   "papel": "projeto de referencia; base das versoes ate a v12"
+  },
+  {
+   "nome": "tone-3000/nam-a2-engine (A2 Lite/Full e SIMD)",
+   "autor": "TONE3000",
+   "licenca": "MIT",
+   "url": "https://github.com/tone-3000/nam-a2-engine"
+  },
+  {
+   "nome": "NeuralAmpModelerCore",
+   "autor": "Steven Atkinson",
+   "licenca": "MIT",
+   "url": "https://github.com/sdatkinson/NeuralAmpModelerCore"
+  },
+  {
+   "nome": "FFTConvolver",
+   "autor": "HiFi-LoFi",
+   "licenca": "MIT",
+   "url": "https://github.com/HiFi-LoFi/FFTConvolver"
+  },
+  {
+   "nome": "MX5 Bridge 0.7 e MX-Edit",
+   "autor": "TicT4x",
+   "licenca": "MIT"
+  },
+  {
+   "nome": "Headrush-Forge-Patcher",
+   "autor": "SiulGalvan",
+   "licenca": "GPLv3",
+   "url": "https://github.com/SiulGalvan/Headrush-Forge-Patcher"
+  },
+  {
+   "nome": "GIGBOARD_NAM_AMP_PNG",
+   "autor": "iosumurillo",
+   "licenca": "GPLv3",
+   "url": "https://github.com/iosumurillo/GIGBOARD_NAM_AMP_PNG"
+  },
+  {
+   "nome": "Eigen, nlohmann/json, toolchains Bootlin",
+   "papel": "dependencias do NAM"
+  }
+ ]
+}

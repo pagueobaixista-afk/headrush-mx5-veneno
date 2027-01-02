@@ -1,0 +1,2 @@
+# os SHA-1 do pacote dependem dos bytes exatos: o Git nao pode trocar o fim de linha
+* -text

@@ -1,0 +1,211 @@
+MX5 VENENO v13 — MANUAL E PERGUNTAS FREQUENTES (PT-BR)
+Mod comunitário NÃO OFICIAL por @JOHNSTARCZ (Starcz), 2026. Use por sua conta e risco.
+Este arquivo é recolocado pela MX5 a cada partida: suas alterações nele se perdem.
+
+=== AVISOS IMPORTANTES ===
+- Mod comunitário NÃO OFICIAL, sem ligação com a HeadRush ou a inMusic. Instalar firmware modificado é por sua conta e risco.
+- Para voltar ao firmware original 2.7 a qualquer momento, grave o atualizador oficial da HeadRush (pasta 2_RESTAURAR_ORIGINAL_2.7 do pacote).
+- Starcz Comp (aviso sobre o KNEE): o parâmetro KNEE do bloco Side Comp também guarda o TIPO de compressor (VCA, OPTO, FET, 3-BAND ou PARALLEL). De 0 a 15 é VCA; acima de 15 entram os outros quatro tipos. Girar o Knee pela tela de fábrica pode trocar o tipo sem querer. Ajuste sempre pela tela do Starcz Comp na MX5 ou pelo MX-Edit atualizado.
+- Seis pedais novos ocupam blocos de fábrica:
+    Core Drive ......... no lugar do Ten Freq EQ
+    Heavy Dist ......... no lugar do AIR Filter
+    Chorus Pro ......... no lugar do Shimmer
+    Sub Octaver ........ no lugar do Multi Chorus
+    Analog Mod ......... no lugar do Reso Delay
+    Funk Filter ........ no lugar do Dyn Delay
+  Se você usava algum desses blocos de fábrica em rigs antigos, confira esses rigs depois de atualizar.
+- NUNCA ligue a MX5 segurando FS2+FS3: isso é o RESET DE FÁBRICA e apaga rigs, NAM e IR.
+
+=== 1. O QUE É A MX5 VENENO v13 ===
+A MX5 VENENO é um mod da HeadRush MX5 (baseado no firmware oficial 2.7 + MX5 Bridge 0.7) feito por um baixista, pensado primeiro no baixo, mas que funciona também para guitarra (o NAM toca qualquer arquivo .nam, de baixo ou guitarra).
+
+Principais recursos da v13:
+- Até 4 blocos NAM por rig (2 NAM A2 PRO + 2 NAM LITE), com troca mais suave de modelo e reaproveitamento das vagas de blocos ao trocar de rig ou remover e recolocar o pedal.
+- Partida mais limpa do sistema do mod e ajustes contra estalos ao girar botões nos pedais Starcz.
+- 24 pedais no menu STARCZ (2 atalhos diretos de NAM + 22 pedais na aba STARCZ), com capas e telas próprias.
+- Sub Octaver com presets de fábrica (Classic, Sub Only, Dirty Synth e padrão) nivelados em volume semelhante (~+2 dB) e preset novo Clean Sub (presets já alterados por você ficam como estão).
+- IR STARCZ: toca o arquivo de IR inteiro, aceita 44,1 kHz e ajusta o nível sozinho.
+- Nível de entrada e saída sempre visível na tela do rig: barra verde na borda esquerda (entrada) e duas barras finas laranja na direita (saída, L e R). Vermelho = acima de -3 dB.
+- Ao trocar o pedal de expressão, a tela do rig mostra EXP A (amarelo) ou EXP B (vermelho) bem grande por 1 segundo. Com EXP / BPM em OFF, o aviso não aparece.
+- Afinador BASS (lê até notas muito graves como B0 e A0) e controles de palco (ON PRESS e RIG HOLD).
+- Tela de bloqueio com a arte da VENENO. Se você já usa uma imagem sua, ela fica.
+- Idiomas EN, PT, ES e FR e Página 4 no Global Settings (mostrando v13).
+- Starcz Comp: mantém rigs antigos (até a v12) em VCA com o mesmo valor de Knee (0 a 15 = VCA; acima de 15 = OPTO, FET, 3-BAND e PARALLEL). Presets SC 01 a SC 06, HAMMER e SPIT são ajustados automaticamente na primeira partida (com cópia de segurança do banco; seus rigs não são alterados).
+
+=== 2. ONDE ACHAR OS PEDAIS ===
+No seletor de pedais (Model Selector), acima de Amp:
+- NAM A2 PRO: atalho direto.
+- NAM LITE: atalho direto, logo abaixo do NAM A2 PRO.
+- STARCZ: toque para abrir/fechar a lista com os 22 pedais do mod.
+- CUSTOM IR: logo abaixo do STARCZ (IR STARCZ e IR STARCZ (1024)).
+
+Na tela principal do rig: 1 toque liga/desliga o pedal (e o IR); 2 toques rápidos abrem a tela de controles.
+Os pedais também aparecem nas categorias de fábrica, porque por dentro ocupam blocos de fábrica.
+
+=== 3. OS 24 PEDAIS DO MENU STARCZ (NOMES, BLOCOS E CONTROLES) ===
+
+Atalhos diretos (acima da aba STARCZ):
+1. NAM A2 PRO (no lugar do 8-Bit Crush)
+   Toca modelos .nam (amps, drives, pres) com EQ, mistura limpa e gate.
+   Controles: MODEL NAM, MODE (LITE / AUTO / FULL), INPUT, OUTPUT, BLEND, GATE, BASS, MID, MID FREQ, LOW CUT, TREBLE, EQ (PRE / POST).
+
+2. NAM LITE (no lugar do Ring Mod)
+   Versão leve do NAM, ideal para empilhar (até 2 PRO + 2 LITE por rig).
+   Controles: MODEL, INPUT, OUTPUT.
+
+Dentro da aba STARCZ (22 pedais):
+3. DROP STARCZ (no lugar do Panner)
+   Drop de afinação e capo (-12 a +12 semitons), com opção de som limpo somado.
+   Controles: DROP / CAPO, MIX (100% / +CLEAN), LEVEL, TIMBRE, TCHUG, TIGHT.
+
+4. SYNTH STARCZ (no lugar do Smart Harm)
+   Sintetizador de baixo que acompanha o que você toca, com 3 bancos (14 sons em cada).
+   Controles: MODE, BANK (CLASSIC / DUBSTEP / STARCZ), EFFECT, DIRECT, OCTAVE, SUB, FREQ, RES, DECAY, CTRL, SENS (MIN / LOW / MID / HIGH).
+
+5. BD DI V3 (no lugar do Pitch Delay)
+   Pré DI clássico de baixo, do limpo quente ao drive encorpado.
+   Controles: VOICING (V2 500 Hz / V2 1 kHz / RAW 500 Hz / RAW 1 kHz / V1 Late / V1 Early), LEVEL, BLEND, TREBLE, PRESENCE, DRIVE, BASS, MID, BASS SHIFT.
+
+6. DARK 7000 (no lugar do B Dist 7000)
+   Distorção de baixo para metal moderno com EQ de 4 bandas e chaves de ataque e grave.
+   Controles: DRIVE, BLEND, LEVEL, MASTER, BASS, LO MID, LO FREQ, HI MID, HI FREQ, TREBLE, ATTACK (CUT / FLAT / BOOST), GRUNT (LOW / FLAT / HIGH).
+
+7. STARCZ VINTAGE (no lugar do Detune)
+   Pré de baixo com timbre quente/vintage, EQ de 4 bandas com frequências selecionáveis e drive independente.
+   Controles: DRIVE, BLEND, LEVEL, MASTER, BASS, LOW MIDS, HIGH MIDS, TREBLE, LOW MID Hz (250 / 500 / 1000), HIGH MID Hz (750 / 1500 / 3000), ATTACK (CUT / FLAT / BOOST), GRUNT (CUT / FLAT / BOOST), DIST (OFF / ON).
+
+8. AO900 (dentro de Amp — 11 EPB II Clean, presets AO900 01 a 10)
+   Amplificador de baixo de alto ganho com mistura entre dois circuitos de drive (ALPHA e OMEGA), compressor e EQ de 6 bandas. Entra no rig sem ligar caixa automática (Cab Link).
+   Controles: GAIN, DRIVE, MOD (ALPHA / OMEGA), BLEND, LEVEL, COMP, DIST (OFF / ON), 80 Hz, 250 Hz, 500 Hz, 1.5 kHz, 3 kHz, 5 kHz, BITE (OFF / ON), GROWL (OFF / ON).
+
+9. CORE DRIVE (NOVO — no lugar do Ten Freq EQ)
+   Drive moderno de baixo com gate integrado e três voicings.
+   Controles: MODE (SMOOTH / KING / TIGHT), GATE, DRIVE, BLEND, TONE, VOLUME, ATTACK, BRIGHT.
+
+10. HEAVY DIST (NOVO — no lugar do AIR Filter)
+    Distorção pesada com três circuitos, mistura limpa e filtro de agudos.
+    Controles: MODE (RAT / STACK / SAW), VOLUME, DRIVE, BLEND, FILTER, CLIP, LOW, HIGH.
+
+11. CHORUS PRO (NOVO — no lugar do Shimmer)
+    Chorus de estúdio com preservação de graves limpos.
+    Controles: MODE (70s / STUDIO / TRI 80 / BASS), RATE, DEPTH, TONE, MIX, CLEAN LOW, WIDTH.
+
+12. SUB OCTAVER (NOVO — no lugar do Multi Chorus)
+    Oitavador grave (-1 e -2 oitavas) com corte de subgrave e saturação opcional. Inclui presets nivelados (Classic, Sub Only, Dirty Synth) e o novo preset Clean Sub.
+    Controles: MODE (CLASSIC / SYNTH), LOW CUT (26 Hz / 34 Hz / 60 Hz), CLEAN, OCT -1, OCT -2, VOLUME, TONE, DIRT.
+
+13. ANALOG MOD (NOVO — no lugar do Reso Delay)
+    Modulações analógicas com graves limpos preservados.
+    Controles: MODE (PHASER / VIBE / FLANGER / TREMOLO), RATE, DEPTH, FEEDBACK (vira HARMONIC no modo TREMOLO), MIX, STEREO, CLEAN LOW.
+
+14. FUNK FILTER (NOVO — no lugar do Dyn Delay)
+    Filtro envelope (auto-wah) para baixo com drive e controle de abertura.
+    Controles: MODE (OPEN LOW / OPEN MID / CLOSE), SENS, PEAK, MIX, VOLUME, BASE, RANGE, DECAY, DRIVE.
+
+15. BASS BIG MUFFIN (no lugar do Tri Fuzz)
+    Fuzz encorpado de baixo. O botão MODE (NORMAL / DRY / BASS BOOST) vale para todos os rigs.
+    Controles: SUSTAIN, TONE, VOLUME, MODE (ALL RIGS).
+
+16. TYNDER (no lugar do Anxiety OD)
+    Overdrive de baixo direto ao ponto, de fechado e definido a aberto e agressivo.
+    Controles: DRIVE, TONE, LEVEL, MODE (TIGHT / RAW).
+
+17. TS STARCZ (no lugar do Green JRC-OD)
+    Overdrive verde que mantém o peso do baixo. MODE e CLEAN valem para todos os rigs.
+    Controles: DRIVE, TONE, LEVEL, MODE (ALL RIGS: 808 / ASYM / FAT / GREEN), CLEAN (ALL RIGS: OFF / SUB / 30%).
+
+18. BOO BOOSTER (no lugar do White Boost)
+    Do boost limpo ao timbre de DI valvulado num único controle de GAIN.
+    Controles: GAIN (LINE / JFET / TUBE DI), BASS, TREBLE, VOLUME.
+
+19. STARCZ CALQ (no lugar do Graphic EQ)
+    EQ gráfico de 5 bandas no estilo dos amplificadores clássicos de baixo.
+    Controles: LO, 240, 750, 2.2K, HI, GAIN.
+
+20. STARCZ COMP (no lugar do Side Comp)
+    5 compressores de estúdio em um só pedal. Veja o aviso sobre o KNEE no início deste manual.
+    Controles: TYPE (VCA / OPTO / FET / 3-BAND / PARALLEL), THRESH, RATIO, ATTACK, RELEASE, KNEE (0.0 a 12.0 dB), GAIN.
+
+21. STARCZ PARAEQ (no lugar do Para EQ)
+    EQ paramétrico de 4 bandas, com prateleira, corte e notch nas bandas 1 e 4.
+    Controles: Banda 1 (TYPE, GAIN, FREQ, Q), Banda 2 (GAIN, FREQ, Q), Banda 3 (GAIN, FREQ, Q), Banda 4 (TYPE, GAIN, FREQ, Q).
+
+22. STARCZ SIMPLE EQ (no lugar do Bass EQ)
+    EQ rápido de 1 banda (40 Hz a 5 kHz; vira prateleira nos extremos).
+    Controles: LEVEL, FREQ, Q (WIDE / NARROW).
+
+23. STARCZ DELAY (no lugar do AIR Delay)
+    Delay de estúdio com 9 modos (incluindo o AIR Delay original).
+    Controles: MODE (DIGITAL CLEAN / PING-PONG / VINTAGE TAPE / ANALOG BBD / DUAL STEREO / MULTI-TAP 4 / REVERSE / AMBIENT DIFF / AIR LEGACY), SYNC, TAILS, TIME, FEEDBACK, RATIO, MIX, HI CUT, LO CUT, DUCK, WIDTH.
+
+24. STARCZ VERB (no lugar do Party Verb)
+    Reverbs de estúdio (salas, halls, plates, molas, shimmer e outros).
+    Controles: MODE, TIME, DAMP, WIDTH, MIX, GAIN, TAILS.
+
+Abaixo da aba STARCZ:
+- CUSTOM IR / IR STARCZ (IR e IR (1024)): toca o IR inteiro, aceita 44,1 kHz e ajusta o nível automaticamente.
+
+=== 4. MODELOS NAM (COMO COLOCAR E USAR) ===
+- Abra USB Transfer (Global Settings) e copie seus arquivos .nam para a pasta NAM do disco "HeadRush".
+- Ao sair do USB Transfer (Sync), a MX5 numera os modelos novos ("NNN - nome.nam") e eles aparecem pelo nome no controle MODEL do NAM A2 PRO e do NAM LITE.
+- O app pode reiniciar sozinho uma vez depois do Sync: é normal, não desligue.
+- Relatório: NAM/nam_sync_relatorio.txt. Arquivos com defeito vão para NAM/_com_defeito.
+- Gate padrão: -60 dB (no mínimo = OFF). Se a nota cortar cedo demais, abaixe o GATE.
+- LOW CUT: corta graves de 20 a 120 Hz (no mínimo = OFF).
+- Calibrate dBu (Página 4, ligado por padrão): aplica o nível de entrada/saída gravado no arquivo .nam (como no TONE3000) e converte modelos fora de 48 kHz automaticamente.
+- Depois de ligar, a MX5 prepara os modelos na memória para troca imediata (limite seguro: 150 modelos). A tela mostra "LOADING MODELS" em amarelo e "MODELS READY" em verde.
+
+=== 5. AFINADOR BASS, PALCO E PÁGINA 4 ===
+- Afinador BASS (ligado por padrão; botão no canto direito da tela do afinador troca BASS / NORMAL): lê notas muito graves (como B0 e A0) mostrando nota, oitava e cents.
+- ON PRESS (canto esquerdo da tela do afinador: OFF, FS1-2, ALL; OFF por padrão): faz os footswitches agirem ao pisar em vez de ao soltar. Com o modo ligado, o botão perde funções de segurar e combinações de dois botões (volte para OFF para recuperar).
+- Global Settings Página 4: mostra versão (v13), espaço interno, EQUAL VOLUME, CALIBRATE DBU, contagem de modelos NAM prontos, carga dos núcleos, temperatura, tempo ligado, tensão da fonte e idioma (EN, PT, ES, FR).
+
+=== 6. USB COMO INTERFACE DE ÁUDIO ===
+- Windows: instale o driver oficial da HeadRush (headrushfx.com/support) e use "HeadRush MX5 ASIO" no seu programa.
+- Taxa: 48 kHz na MX5 e no programa. Buffer 128 (se estalar, tente 256).
+- A MX5 envia 2 canais pelo USB (L/R processado). Não há canal de DI separado.
+- Para ouvir o PC nos fones/saídas da MX5: na tela In do rig, ajuste USB Level = 0 dB (no mínimo fica mudo). Trave o In (cadeado) para valer em todos os rigs.
+- CUIDADO ao vivo: com USB Mode = Live, sons do PC (notificações, vídeos) saem na caixa de som.
+- Enquanto o USB Audio estiver ligado, o editor MX-Edit não conversa com a MX5.
+
+=== 7. COMO ATUALIZAR O FIRMWARE (PASSO A PASSO) ===
+Leia tudo antes de começar. Leva cerca de 10 minutos.
+
+ANTES
+1. Use um computador Windows com o cabo USB da MX5 ligado DIRETO no computador (evite hubs e portas frontais).
+2. Feche programas que usam áudio: Wave Link / Elgato, DAW (Reaper, Cubase...), TONE3000, MX-Edit, OBS, Discord.
+3. Deixe a pasta do pacote aberta. Você vai usar FirmwareUpdater.exe da pasta 1_INSTALAR_...
+4. Seus rigs e modelos NAM ficam guardados, mas fazer backup antes de atualizar é sempre recomendado.
+
+COLOCAR A MX5 NO MODO DE ATUALIZAÇÃO (escolha um jeito)
+- Jeito 1 (menu): toque em ... (três pontos) > Global Settings > ... > Firmware Update.
+- Jeito 2 (footswitches): com a MX5 desligada, SEGURE os footswitches 1 e 2 e ligue a MX5. Solte quando a tela mudar.
+5. ESPERE a tela de atualização aparecer INTEIRA e ficar parada. Não abra o atualizador antes disso.
+
+GRAVAR
+6. No computador, clique com o botão direito em FirmwareUpdater.exe > "Executar como administrador".
+7. Espere o programa encontrar a MX5 e clique no botão de instalar.
+8. NÃO desligue a MX5 nem tire o cabo até o programa dizer que terminou. A MX5 reinicia sozinha.
+9. A primeira partida depois de atualizar pode demorar um pouco mais (a MX5 faz backup do banco, ajusta presets e copia este manual).
+
+SE APARECER "Update Error"
+- Nada foi apagado; a MX5 continua funcionando.
+- Clique OK, feche o atualizador e confira o passo 2 (feche programas de áudio, principalmente Wave Link / Elgato).
+- Coloque a MX5 no modo de atualização de novo, ESPERE a tela aparecer inteira e rode o atualizador como administrador.
+- Troque de porta USB ou de cabo se continuar falhando.
+- Se precisar, grave o firmware original 2.7 (pasta 2_RESTAURAR_ORIGINAL_2.7) e tente novamente depois.
+
+=== 8. RECUPERAÇÃO E COMO VOLTAR AO FIRMWARE ORIGINAL 2.7 ===
+- Guarde sempre o atualizador oficial da HeadRush MX5 2.7 (pasta 2_RESTAURAR_ORIGINAL_2.7 do pacote).
+- Para voltar ao original: coloque a MX5 no modo de atualização (menu ou segurando FS1+FS2 ao ligar) e grave o FirmwareUpdater.exe da pasta 2_RESTAURAR_ORIGINAL_2.7.
+- Se o app travar 3 vezes seguidas com o mod, a Bridge desliga o mod sozinha e a MX5 volta aos pedais de fábrica.
+- Segurar FS2+FS3 ao ligar faz RESET DE FÁBRICA e APAGA seus rigs, NAM e IR (só use em último caso).
+
+=== 9. EDITOR NO PC (MX-Edit Starcz) ===
+O MX-Edit reconhece a MX5 VENENO v13 automaticamente, mostra os nomes dos 24 pedais Starcz e permite escolher o TIPO e o KNEE do Starcz Comp separadamente. Use com USB Audio desligado.
+
+=== 10. CRÉDITOS ===
+MX5 VENENO / MX5 NAM A2: @JOHNSTARCZ (Starcz). headrush-nam-mod: lolgab (GPLv3), base das versões até a v12. tone-3000/embedded (MIT).
+NeuralAmpModelerCore: Steven Atkinson (MIT). FFTConvolver: HiFi-LoFi (MIT). MX5 Bridge 0.7 e MX-Edit: TicT4x (MIT).
+Forge-Patch: SiulGalvan (GPLv3). GIGBOARD_NAM_AMP_PNG: iosumurillo (GPLv3). HeadRush e MX5 são marcas da inMusic;
+nomes de pedais citados são apenas referência de estilo.

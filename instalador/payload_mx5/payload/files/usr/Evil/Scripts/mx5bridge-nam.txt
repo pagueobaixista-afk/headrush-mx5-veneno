@@ -1,0 +1,2 @@
+nam_mod_ref=MX5 VENENO v13
+startzeile=env LD_PRELOAD=/usr/Evil/libnam_preload.so /usr/Evil/Evil
